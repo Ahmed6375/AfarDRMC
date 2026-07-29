@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Payroll - Payroll System{% endblock %}
+{% block page_title %}Payroll Management{% endblock %}
+
+{% block content %}
+<style>
+    .payroll-container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .payroll-summary {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+    .summary-card {
+        padding: 20px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    .summary-card h4 {
+        font-size: 12px;
+        color: #7f8c8d;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+    }
+    .summary-card .value {
+        font-size: 24px;
+        font-weight: 700;
+    }
+    .payroll-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+    .payroll-table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 10px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 12px;
+    }
+    .payroll-table td {
+        padding: 10px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    .payroll-table tr:hover {
+        background: #f8f9fa;
+    }
+    .text-right { text-align: right; }
+    .text-success { color: #27ae60; font-weight: 600; }
+    .text-danger { color: #e74c3c; font-weight: 600; }
+    .text-primary { color: #3498db; font-weight: 700; }
+    @media (max-width: 1200px) {
+        .payroll-summary { grid-template-columns: repeat(2, 1fr); }
+    }
+</style>
+
+<div class="payroll-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h3>💰 Payroll Summary</h3>
+        <span style="color:#7f8c8d; font-size:14px;">{{ current_month|default('July 2026') }}</span>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="payroll-summary">
+        <div class="summary-card" style="background:#e3f2fd;">
+            <h4>Total Employees</h4>
+            <div class="value" style="color:#3498db;">{{ employees|length }}</div>
+        </div>
+        <div class="summary-card" style="background:#e8f5e9;">
+            <h4>Total Gross</h4>
+            <div class="value" style="color:#27ae60;">{{ "%.0f"|format(total_gross) }} <span style="font-size:14px;">ETB</span></div>
+        </div>
+        <div class="summary-card" style="background:#ffebee;">
+            <h4>Total Deductions</h4>
+            <div class="value" style="color:#e74c3c;">{{ "%.0f"|format(total_deductions) }} <span style="font-size:14px;">ETB</span></div>
+        </div>
+        <div class="summary-card" style="background:#f3e5f5;">
+            <h4>Total Net Pay</h4>
+            <div class="value" style="color:#9b59b6;">{{ "%.0f"|format(total_net) }} <span style="font-size:14px;">ETB</span></div>
+        </div>
+    </div>
+
+    <!-- Payroll Table -->
+    <div style="overflow-x:auto;">
+        <table class="payroll-table">
+            <thead>
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Name</th>
+                    <th>Position</th>
+                    <th>Basic Salary</th>
+                    <th>Allowances</th>
+                    <th>Gross</th>
+                    <th>Income Tax</th>
+                    <th>Pension</th>
+                    <th>Afar (1%)</th>
+                    <th>HIV (1%)</th>
+                    <th>Cost Share (10%)</th>
+                    <th>Prosperity Party</th>
+                    <th>Other Ded.</th>
+                    <th>Net Salary 1</th>
+                    <th>Net Salary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                {% set gross = emp.basic_salary + (emp.basic_salary * emp.desert_all_rate) + emp.taxable_all + emp.other_allowance %}
+                {% set other_ded = emp.afar_development + emp.hiv + emp.cost_sharing + emp.prosperity_party + emp.abay + emp.loan + emp.social + emp.fines + emp.others_deductible %}
+                <tr>
+                    <td><strong>{{ emp.emp_id }}</strong></td>
+                    <td>{{ emp.employee_name_a }}</td>
+                    <td>{{ emp.position }}</td>
+                    <td class="text-right">{{ "%.0f"|format(emp.basic_salary) }}</td>
+                    <td class="text-right text-success">{{ "%.0f"|format(gross - emp.basic_salary) }}</td>
+                    <td class="text-right">{{ "%.0f"|format(gross) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(emp.income_tax) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(emp.pension1) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(emp.afar_development) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(emp.hiv) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(emp.cost_sharing) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(emp.prosperity_party) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(other_ded - emp.afar_development - emp.hiv - emp.cost_sharing - emp.prosperity_party) }}</td>
+                    <td class="text-right text-warning">{{ "%.0f"|format(emp.net_salary1) }}</td>
+                    <td class="text-right text-primary">{{ "%.0f"|format(emp.net_salary) }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="15" style="text-align:center; padding:40px; color:#7f8c8d;">
+                        <div style="font-size:48px; margin-bottom:10px;">💰</div>
+                        <p>No employees found for payroll processing.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot style="background:#f8f9fa; font-weight:700;">
+                <tr>
+                    <td colspan="3">TOTALS</td>
+                    <td class="text-right">{{ "%.0f"|format(employees|sum(attribute='basic_salary')) }}</td>
+                    <td class="text-right text-success">
+                        {% set total_allow = 0 %}
+                        {% for e in employees %}
+                            {% set total_allow = total_allow + (e.basic_salary * e.desert_all_rate) + e.taxable_all + e.other_allowance %}
+                        {% endfor %}
+                        {{ "%.0f"|format(total_allow) }}
+                    </td>
+                    <td class="text-right">{{ "%.0f"|format(total_gross) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(employees|sum(attribute='income_tax')) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(employees|sum(attribute='pension1')) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(employees|sum(attribute='afar_development')) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(employees|sum(attribute='hiv')) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(employees|sum(attribute='cost_sharing')) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(employees|sum(attribute='prosperity_party')) }}</td>
+                    <td class="text-right text-danger">{{ "%.0f"|format(total_deductions - employees|sum(attribute='income_tax') - employees|sum(attribute='pension1') - employees|sum(attribute='afar_development') - employees|sum(attribute='hiv') - employees|sum(attribute='cost_sharing') - employees|sum(attribute='prosperity_party')) }}</td>
+                    <td class="text-right text-warning">{{ "%.0f"|format(employees|sum(attribute='net_salary1')) }}</td>
+                    <td class="text-right text-primary">{{ "%.0f"|format(total_net) }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}

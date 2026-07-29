@@ -1,0 +1,1013 @@
+{% extends "base.html" %}
+
+{% block title %}Employees - Payroll System{% endblock %}
+{% block page_title %}Employee Management{% endblock %}
+
+{% block content %}
+<style>
+    .employees-container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .employees-container h3 {
+        color: #2c3e50;
+        margin-bottom: 20px;
+    }
+    .employees-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        margin-top: 20px;
+    }
+    .employees-table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 10px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+    .employees-table td {
+        padding: 10px;
+        border-bottom: 1px solid #ecf0f1;
+        vertical-align: middle;
+    }
+    .employees-table tr:hover {
+        background: #f8f9fa;
+    }
+    .form-section {
+        background: #f8f9fa;
+        padding: 25px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+        border: 1px solid #e9ecef;
+    }
+    .form-section h3 {
+        color: #2c3e50;
+        margin-bottom: 20px;
+        font-size: 18px;
+    }
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+    }
+    .form-group {
+        margin-bottom: 5px;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 6px;
+        color: #555;
+        font-weight: 500;
+        font-size: 13px;
+    }
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+        outline: none;
+        border-color: #3498db;
+    }
+    .form-group small {
+        color: #7f8c8d;
+        font-size: 11px;
+    }
+    .form-group input[readonly] {
+        background: #f0f0f0;
+        color: #666;
+        cursor: not-allowed;
+    }
+    .auto-gen-badge {
+        display: inline-block;
+        background: #27ae60;
+        color: white;
+        font-size: 10px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        margin-left: 5px;
+        vertical-align: middle;
+    }
+    .section-title {
+        color: #2c3e50;
+        font-size: 16px;
+        font-weight: 600;
+        margin: 20px 0 15px 0;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #3498db;
+    }
+    .section-title.allowance { border-color: #27ae60; }
+    .section-title.deduction { border-color: #e74c3c; }
+    .submit-btn {
+        background: #3498db;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 500;
+        margin-top: 15px;
+    }
+    .submit-btn:hover { background: #2980b9; }
+    .add-btn {
+        background: #27ae60;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        margin-bottom: 15px;
+    }
+    .badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 500;
+    }
+    .badge-success { background: #d4edda; color: #155724; }
+    .salary-cell { font-weight: 600; color: #27ae60; }
+    .net-cell { font-weight: 700; color: #3498db; }
+    .action-btns a {
+        padding: 4px 10px;
+        border-radius: 3px;
+        font-size: 12px;
+        text-decoration: none;
+        margin-right: 3px;
+        display: inline-block;
+    }
+    .btn-edit { background: #3498db; color: white; }
+    .btn-delete { background: #e74c3c; color: white; }
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+        overflow-y: auto;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 95%;
+        max-width: 900px;
+        max-height: 90vh;
+        overflow-y: auto;
+        margin: 20px 0;
+    }
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .modal-header h3 { margin: 0; }
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: #7f8c8d;
+    }
+    .calc-preview {
+        background: #e8f5e9;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+        border-left: 4px solid #27ae60;
+    }
+    .calc-preview h4 {
+        margin: 0 0 10px 0;
+        color: #2c3e50;
+        font-size: 14px;
+    }
+    .calc-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        font-size: 13px;
+    }
+    .calc-row.total {
+        border-top: 1px solid #27ae60;
+        margin-top: 8px;
+        padding-top: 8px;
+        font-weight: 700;
+        font-size: 15px;
+    }
+    .two-col-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    @media (max-width: 768px) {
+        .two-col-grid { grid-template-columns: 1fr; }
+        .form-grid { grid-template-columns: 1fr; }
+    }
+    .woreda-admin-hide { display: none !important; }
+    .account-badge-bank { color: #27ae60; font-weight: 600; }
+    .account-badge-cash { color: #e74c3c; font-weight: 600; }
+    .kebele-badge { color: #e74c3c; font-weight: 600; font-size: 12px; }
+    .community-badge { color: #9b59b6; font-weight: 600; font-size: 12px; }
+</style>
+
+<div class="employees-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h3>👥 Employee Management</h3>
+        <button class="add-btn" onclick="openAddModal()">➕ Add New Employee</button>
+    </div>
+
+    <!-- Employees Table -->
+    <div style="overflow-x:auto;">
+        <table class="employees-table">
+            <thead>
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Name (English)</th>
+                    <th>Name (Amharic)</th>
+                    <th>Office</th>
+                    <th>Kebele</th>
+                    <th>Community</th>
+                    <th>Position</th>
+                    <th class="grade-col">Grade</th>
+                    <th>Account</th>
+                    <th>Basic Salary</th>
+                    <th>Net Salary</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td><strong>{{ emp.emp_id }}</strong></td>
+                    <td>{{ emp.employee_name_a }}</td>
+                    <td>{{ emp.employee_name_am }}</td>
+                    <td>{{ emp.office.name if emp.office else 'N/A' }}</td>
+                    <td>
+                        {% if emp.kebele %}
+                            <span class="kebele-badge">{{ emp.kebele.name }}</span>
+                        {% else %}
+                            <span style="color:#95a5a6;">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if emp.community %}
+                            <span class="community-badge">{{ emp.community.name }}</span>
+                        {% else %}
+                            <span style="color:#95a5a6;">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ emp.position }}</td>
+                    <td class="grade-col">{{ emp.grade or '-' }}</td>
+                    <td>
+                        {% if emp.account_number %}
+                            <span class="account-badge-bank">🏦 {{ emp.account_number }}</span>
+                        {% else %}
+                            <span class="account-badge-cash">💵 Cash</span>
+                        {% endif %}
+                    </td>
+                    <td class="salary-cell">{{ "%.0f"|format(emp.basic_salary) }} ETB</td>
+                    <td class="net-cell">{{ "%.0f"|format(emp.net_salary) }} ETB</td>
+                    <td><span class="badge badge-success">{{ emp.status }}</span></td>
+                    <td class="action-btns">
+                        <a href="#" class="btn-edit" onclick="openEditModal({{ emp.id }})">✏️ Edit</a>
+                        <a href="{{ url_for('delete_employee', employee_id=emp.id) }}" class="btn-delete" onclick="return confirm('Delete this employee?')">🗑️</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="13" style="text-align:center; padding:40px; color:#7f8c8d;">
+                        <div style="font-size:48px; margin-bottom:10px;">👤</div>
+                        <p>No employees found. Add your first employee above.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ADD EMPLOYEE MODAL -->
+<div class="modal-overlay" id="addEmployeeModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>➕ Add New Employee</h3>
+            <button class="modal-close" onclick="closeAddModal()">&times;</button>
+        </div>
+        <form action="{{ url_for('add_employee') }}" method="POST" id="addEmployeeForm">
+
+            <!-- Basic Information -->
+            <div class="section-title">📋 Basic Information</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Employee ID <span class="auto-gen-badge">AUTO</span></label>
+                    <input type="text" name="emp_id" id="empIdField" readonly>
+                    <small>System auto-generates this ID</small>
+                </div>
+                <div class="form-group">
+                    <label>Employee Name (English) *</label>
+                    <input type="text" name="employee_name_a" placeholder="Full name in English" required>
+                </div>
+                <div class="form-group">
+                    <label>Employee Name (Amharic) *</label>
+                    <input type="text" name="employee_name_am" placeholder="ሙሉ ስም በአማርኛ" required>
+                </div>
+                <div class="form-group">
+                    <label>Position *</label>
+                    <input type="text" name="position" placeholder="e.g., Finance Officer" required>
+                </div>
+                <div class="form-group grade-field">
+                    <label>Grade</label>
+                    <input type="text" name="grade" placeholder="e.g., Grade 10">
+                </div>
+                <div class="form-group">
+                    <label>Employment Type</label>
+                    <select name="employment_type">
+                        <option value="Permanent">Permanent</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Temporary">Temporary</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Assignment -->
+            <div class="section-title">📍 Assignment</div>
+            <div class="form-grid">
+                {% if user.role == 'super_admin' %}
+                <div class="form-group">
+                    <label>Woreda *</label>
+                    <select name="woreda_id" id="woredaSelect" required onchange="generateEmployeeId(); filterOffices();">
+                        <option value="">-- Select Woreda --</option>
+                        {% for w in woredas %}
+                        <option value="{{ w.id }}" data-code="{{ w.code }}">{{ w.name }} ({{ w.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% else %}
+                <input type="hidden" name="woreda_id" value="{{ user.location_id }}">
+                {% endif %}
+
+                <div class="form-group">
+                    <label>Office</label>
+                    <select name="office_id" id="officeSelect" onchange="generateEmployeeId()">
+                        <option value="">-- Select Office --</option>
+                        {% for o in offices %}
+                        <option value="{{ o.id }}" data-woreda="{{ o.woreda_id or '' }}" data-code="{{ o.code }}">{{ o.name }} ({{ o.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>ቀበሌ (Kebele) *</label>
+                    <select name="kebele_id" id="kebeleSelect" required onchange="filterCommunities('add')">
+                        <option value="">-- ቀበሌ ይምረጡ --</option>
+                        {% for k in kebeles %}
+                        <option value="{{ k.id }}" data-code="{{ k.code }}">{{ k.name }} ({{ k.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>ጎጥ / ኮሚኒቲ (Community) *</label>
+                    <select name="community_id" id="communitySelect" required>
+                        <option value="">-- ጎጥ ይምረጡ --</option>
+                        {% for c in communities %}
+                        <option value="{{ c.id }}" data-kebele="{{ c.kebele_id }}" data-code="{{ c.code }}">{{ c.name }} ({{ c.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Account Number</label>
+                    <input type="text" name="account_number" placeholder="Bank account number">
+                    <small>Leave empty for cash payment employees</small>
+                </div>
+                <div class="form-group">
+                    <label>Working Days</label>
+                    <input type="number" name="working_days" id="workingDays" value="30" min="1" max="31">
+                </div>
+            </div>
+
+            <!-- Employee Category Flags -->
+            <div class="section-title" style="border-color:#9b59b6;">🏷️ Employee Category</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_office" id="isOffice" style="width:auto; margin-right:8px;">
+                        ፅህፈት ቤት (Office Staff)
+                    </label>
+                    <small>Office staff — exempt from pension contribution</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_police" id="isPolice" style="width:auto; margin-right:8px;">
+                        👮 Police
+                    </label>
+                    <small>Police — 25% pension contribution rate</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_temporary" id="isTemporary" style="width:auto; margin-right:8px;">
+                        📝 Temporary Worker
+                    </label>
+                    <small>Temporary — no pension contribution</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_voluntary" id="isVoluntary" style="width:auto; margin-right:8px;">
+                        🟢 ፍቀደኛ (Prosperity Party Voluntary)
+                    </label>
+                    <small>Voluntary contributor — sliding scale deduction</small>
+                </div>
+            </div>
+
+            <!-- Salary & Allowances -->
+            <div class="section-title allowance">💰 Salary & Allowances</div>
+            <div class="two-col-grid">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Basic Salary (ETB) *</label>
+                        <input type="number" step="0.01" name="basic_salary" id="basicSalary" placeholder="0.00" required onchange="calculatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Desert Allowance Rate</label>
+                        <select name="desert_all_rate" id="desertRate" onchange="calculatePreview()">
+                            <option value="0">0%</option>
+                            <option value="0.30">30%</option>
+                            <option value="0.40">40%</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Taxable Allowance (ETB)</label>
+                        <input type="number" step="0.01" name="taxable_all" id="taxableAll" value="0" onchange="calculatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Non-Taxable Allowance (ETB)</label>
+                        <input type="number" step="0.01" name="non_taxable" id="nonTaxable" value="0" onchange="calculatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Other Allowance (ETB)</label>
+                        <input type="number" step="0.01" name="other_allowance" id="otherAllowance" value="0" onchange="calculatePreview()">
+                    </div>
+                </div>
+
+                <!-- Live Calculation Preview -->
+                <div class="calc-preview">
+                    <h4>📊 Live Calculation Preview</h4>
+                    <div class="calc-row"><span>Basic Salary:</span><span id="prevBasic">0 ETB</span></div>
+                    <div class="calc-row"><span>Desert Allowance:</span><span id="prevDesert">0 ETB</span></div>
+                    <div class="calc-row"><span>Gross Salary:</span><span id="prevGross">0 ETB</span></div>
+                    <div class="calc-row"><span>Income Tax:</span><span id="prevTax">0 ETB</span></div>
+                    <div class="calc-row"><span>Pension1 (Employee):</span><span id="prevPension">0 ETB</span></div>
+                    <div class="calc-row" style="border-top:1px dashed #27ae60; margin-top:8px; padding-top:8px; font-weight:600;"><span>Net Salary 1 (After Tax & Pension):</span><span id="prevNet1">0 ETB</span></div>
+                    <div class="calc-row"><span>🌍 Afar Development (1%):</span><span id="prevAfar">0 ETB</span></div>
+                    <div class="calc-row"><span>🎗️ HIV (1%):</span><span id="prevHiv">0 ETB</span></div>
+                    <div class="calc-row"><span>📚 Cost Sharing (10%):</span><span id="prevCostsharing">0 ETB</span></div>
+                    <div class="calc-row"><span>🟢 Prosperity Party:</span><span id="prevProsperity">0 ETB</span></div>
+                    <div class="calc-row total"><span>Net Salary (Final Take-Home):</span><span id="prevNet">0 ETB</span></div>
+                </div>
+            </div>
+
+            <!-- Deductions & Contributions -->
+            <div class="section-title deduction">📉 Deductions & Contributions</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_afar_voluntary" id="isAfarVoluntary" style="width:auto; margin-right:8px;" onchange="calculatePreview()">
+                        🌍 Afar Development (1%)
+                    </label>
+                    <small>Auto-calculated: Salary × 1%</small>
+                    <input type="hidden" name="afar_development" id="afarDevelopmentHidden" value="0">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_hiv_voluntary" id="isHivVoluntary" style="width:auto; margin-right:8px;" onchange="calculatePreview()">
+                        🎗️ HIV Contribution (1%)
+                    </label>
+                    <small>Auto-calculated: Salary × 1%</small>
+                    <input type="hidden" name="hiv" id="hivHidden" value="0">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_costsharing_voluntary" id="isCostsharingVoluntary" style="width:auto; margin-right:8px;" onchange="calculatePreview()">
+                        📚 Cost Sharing (10%)
+                    </label>
+                    <small>Auto-calculated: Salary × 10%</small>
+                    <input type="hidden" name="cost_sharing" id="costSharingHidden" value="0">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_voluntary" id="isVoluntary" style="width:auto; margin-right:8px;" onchange="calculatePreview()">
+                        🟢 Prosperity Party (Sliding Scale)
+                    </label>
+                    <small>Auto-calculated based on NetSalary1</small>
+                    <input type="hidden" name="prosperity_party" id="prosperityHidden" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Abay (ETB)</label>
+                    <input type="number" step="0.01" name="abay" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Loan Deduction (ETB)</label>
+                    <input type="number" step="0.01" name="loan" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Social (ETB)</label>
+                    <input type="number" step="0.01" name="social" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Fines (ETB)</label>
+                    <input type="number" step="0.01" name="fines" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Other Deductions (ETB)</label>
+                    <input type="number" step="0.01" name="others_deductible" value="0">
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="submit" class="submit-btn">✅ Save Employee</button>
+                <button type="button" class="submit-btn" style="background:#95a5a6;" onclick="closeAddModal()">❌ Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT EMPLOYEE MODAL -->
+<div class="modal-overlay" id="editEmployeeModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>✏️ Edit Employee</h3>
+            <button class="modal-close" onclick="closeEditModal()">&times;</button>
+        </div>
+        <form action="" method="POST" id="editEmployeeForm">
+
+            <!-- Basic Information -->
+            <div class="section-title">📋 Basic Information</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Employee ID <span class="auto-gen-badge">AUTO</span></label>
+                    <input type="text" id="editEmpId" readonly style="background:#f0f0f0;">
+                    <small>Cannot be changed</small>
+                </div>
+                <div class="form-group">
+                    <label>Employee Name (English) *</label>
+                    <input type="text" name="employee_name_a" id="editNameA" required>
+                </div>
+                <div class="form-group">
+                    <label>Employee Name (Amharic) *</label>
+                    <input type="text" name="employee_name_am" id="editNameAm" required>
+                </div>
+                <div class="form-group">
+                    <label>Position *</label>
+                    <input type="text" name="position" id="editPosition" required>
+                </div>
+                <div class="form-group grade-field">
+                    <label>Grade</label>
+                    <input type="text" name="grade" id="editGrade">
+                </div>
+                <div class="form-group">
+                    <label>Employment Type</label>
+                    <select name="employment_type" id="editEmpType">
+                        <option value="Permanent">Permanent</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Temporary">Temporary</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Assignment -->
+            <div class="section-title">📍 Assignment</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>ቀበሌ (Kebele)</label>
+                    <select name="kebele_id" id="editKebeleSelect" onchange="filterCommunities('edit')">
+                        <option value="">-- ቀበሌ ይምረጡ --</option>
+                        {% for k in kebeles %}
+                        <option value="{{ k.id }}">{{ k.name }} ({{ k.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ጎጥ / ኮሚኒቲ (Community)</label>
+                    <select name="community_id" id="editCommunitySelect">
+                        <option value="">-- ጎጥ ይምረጡ --</option>
+                        {% for c in communities %}
+                        <option value="{{ c.id }}" data-kebele="{{ c.kebele_id }}">{{ c.name }} ({{ c.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Account Number</label>
+                    <input type="text" name="account_number" id="editAccount" placeholder="Bank account (leave empty for cash)">
+                    <small>Leave empty for cash payment</small>
+                </div>
+                <div class="form-group">
+                    <label>Working Days</label>
+                    <input type="number" name="working_days" id="editWorkingDays" min="1" max="31">
+                </div>
+            </div>
+
+            <!-- Employee Category Flags -->
+            <div class="section-title" style="border-color:#9b59b6;">🏷️ Employee Category</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_office" id="editIsOffice" style="width:auto; margin-right:8px;">
+                        ፅህፈት ቤት (Office Staff)
+                    </label>
+                    <small>Office staff — exempt from pension contribution</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_police" id="editIsPolice" style="width:auto; margin-right:8px;">
+                        👮 Police
+                    </label>
+                    <small>Police — 25% pension contribution rate</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_temporary" id="editIsTemporary" style="width:auto; margin-right:8px;">
+                        📝 Temporary Worker
+                    </label>
+                    <small>Temporary — no pension contribution</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_voluntary" id="editIsVoluntary" style="width:auto; margin-right:8px;">
+                        🟢 ፍቀደኛ (Prosperity Party)
+                    </label>
+                    <small>Voluntary contributor — sliding scale deduction</small>
+                </div>
+            </div>
+
+            <!-- Salary & Allowances -->
+            <div class="section-title allowance">💰 Salary & Allowances</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Basic Salary (ETB) *</label>
+                    <input type="number" step="0.01" name="basic_salary" id="editBasicSalary" required>
+                </div>
+                <div class="form-group">
+                    <label>Desert Allowance Rate</label>
+                    <select name="desert_all_rate" id="editDesertRate">
+                        <option value="0">0%</option>
+                        <option value="0.30">30%</option>
+                        <option value="0.40">40%</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Taxable Allowance (ETB)</label>
+                    <input type="number" step="0.01" name="taxable_all" id="editTaxableAll" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Non-Taxable Allowance (ETB)</label>
+                    <input type="number" step="0.01" name="non_taxable" id="editNonTaxable" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Other Allowance (ETB)</label>
+                    <input type="number" step="0.01" name="other_allowance" id="editOtherAllowance" value="0">
+                </div>
+            </div>
+
+            <!-- Deductions & Contributions -->
+            <div class="section-title deduction">📉 Deductions & Contributions</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_afar_voluntary" id="editIsAfarVoluntary" style="width:auto; margin-right:8px;">
+                        🌍 Afar Development (1%)
+                    </label>
+                    <small>Auto-calculated: Salary × 1%</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_hiv_voluntary" id="editIsHivVoluntary" style="width:auto; margin-right:8px;">
+                        🎗️ HIV Contribution (1%)
+                    </label>
+                    <small>Auto-calculated: Salary × 1%</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_costsharing_voluntary" id="editIsCostsharingVoluntary" style="width:auto; margin-right:8px;">
+                        📚 Cost Sharing (10%)
+                    </label>
+                    <small>Auto-calculated: Salary × 10%</small>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="is_voluntary" id="editIsVoluntary" style="width:auto; margin-right:8px;">
+                        🟢 Prosperity Party (Sliding Scale)
+                    </label>
+                    <small>Auto-calculated based on NetSalary1</small>
+                </div>
+                <div class="form-group">
+                    <label>Abay (ETB)</label>
+                    <input type="number" step="0.01" name="abay" id="editAbay" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Loan Deduction (ETB)</label>
+                    <input type="number" step="0.01" name="loan" id="editLoan" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Social (ETB)</label>
+                    <input type="number" step="0.01" name="social" id="editSocial" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Fines (ETB)</label>
+                    <input type="number" step="0.01" name="fines" id="editFines" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Other Deductions (ETB)</label>
+                    <input type="number" step="0.01" name="others_deductible" id="editOthersDeduct" value="0">
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="submit" class="submit-btn">💾 Update Employee</button>
+                <button type="button" class="submit-btn" style="background:#95a5a6;" onclick="closeEditModal()">❌ Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Store employee data for edit modal
+    var employeesData = {};
+    {% for emp in employees %}
+    employeesData[{{ emp.id }}] = {
+        emp_id: '{{ emp.emp_id }}',
+        employee_name_a: '{{ emp.employee_name_a }}',
+        employee_name_am: '{{ emp.employee_name_am }}',
+        position: '{{ emp.position }}',
+        grade: '{{ emp.grade or '' }}',
+        employment_type: '{{ emp.employment_type }}',
+        is_office: {{ 'true' if emp.is_office else 'false' }},
+        is_police: {{ 'true' if emp.is_police else 'false' }},
+        is_temporary: {{ 'true' if emp.is_temporary else 'false' }},
+        is_voluntary: {{ 'true' if emp.is_voluntary else 'false' }},
+        is_afar_voluntary: {{ 'true' if emp.is_afar_voluntary else 'false' }},
+        is_hiv_voluntary: {{ 'true' if emp.is_hiv_voluntary else 'false' }},
+        is_costsharing_voluntary: {{ 'true' if emp.is_costsharing_voluntary else 'false' }},
+        kebele_id: {{ emp.kebele_id or 'null' }},
+        community_id: {{ emp.community_id or 'null' }},
+        account_number: '{{ emp.account_number or '' }}',
+        working_days: {{ emp.working_days }},
+        basic_salary: {{ emp.basic_salary }},
+        desert_all_rate: {{ emp.desert_all_rate }},
+        taxable_all: {{ emp.taxable_all }},
+        non_taxable: {{ emp.non_taxable }},
+        other_allowance: {{ emp.other_allowance }},
+        afar_development: {{ emp.afar_development }},
+        hiv: {{ emp.hiv }},
+        cost_sharing: {{ emp.cost_sharing }},
+        prosperity_party: {{ emp.prosperity_party }},
+        abay: {{ emp.abay }},
+        loan: {{ emp.loan }},
+        social: {{ emp.social }},
+        fines: {{ emp.fines }},
+        others_deductible: {{ emp.others_deductible }}
+    };
+    {% endfor %}
+
+    // Check user role and hide grade for woreda admin
+    document.addEventListener('DOMContentLoaded', function() {
+        var userRole = '{{ user.role }}';
+        if (userRole === 'admin') {
+            var gradeFields = document.querySelectorAll('.grade-field, .grade-col');
+            gradeFields.forEach(function(el) {
+                el.classList.add('woreda-admin-hide');
+            });
+        }
+        generateEmployeeId();
+    });
+
+    // Generate Employee ID
+    function generateEmployeeId() {
+        var officeSelect = document.getElementById('officeSelect');
+        var empIdField = document.getElementById('empIdField');
+
+        var prefix = 'EMP';
+        var count = Object.keys(employeesData).length + 1;
+
+        if (officeSelect && officeSelect.value) {
+            var selectedOption = officeSelect.options[officeSelect.selectedIndex];
+            var code = selectedOption.getAttribute('data-code');
+            if (code) prefix = code;
+        }
+        else {
+            {% if user.role == 'admin' and user.location_type == 'woreda' %}
+            {% for w in woredas %}
+            {% if w.id == user.location_id %}
+            prefix = '{{ w.code }}';
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+        }
+
+        var suffix = String(count).padStart(3, '0');
+        empIdField.value = prefix + '-' + suffix;
+    }
+
+    // Filter offices by woreda
+    function filterOffices() {
+        var woredaId = document.getElementById('woredaSelect').value;
+        var officeSelect = document.getElementById('officeSelect');
+        var options = officeSelect.querySelectorAll('option');
+
+        options.forEach(function(opt) {
+            if (opt.value === '') return;
+            var optWoreda = opt.getAttribute('data-woreda');
+            if (woredaId && optWoreda !== woredaId) {
+                opt.style.display = 'none';
+            } else {
+                opt.style.display = '';
+            }
+        });
+        officeSelect.value = '';
+        generateEmployeeId();
+    }
+
+    // Filter communities by kebele
+    function filterCommunities(mode) {
+        var kebeleId, communitySelect;
+        if (mode === 'edit') {
+            kebeleId = document.getElementById('editKebeleSelect').value;
+            communitySelect = document.getElementById('editCommunitySelect');
+        } else {
+            kebeleId = document.getElementById('kebeleSelect').value;
+            communitySelect = document.getElementById('communitySelect');
+        }
+        var options = communitySelect.querySelectorAll('option');
+
+        options.forEach(function(opt) {
+            if (opt.value === '') return;
+            var optKebele = opt.getAttribute('data-kebele');
+            if (kebeleId && optKebele !== kebeleId) {
+                opt.style.display = 'none';
+            } else {
+                opt.style.display = '';
+            }
+        });
+        communitySelect.value = '';
+    }
+
+    // Ethiopian Tax Calculation
+    function calculateIncomeTax(taxableIncome) {
+        if (taxableIncome <= 2000) return 0;
+        if (taxableIncome <= 4000) return taxableIncome * 0.15 - 300;
+        if (taxableIncome <= 7000) return taxableIncome * 0.20 - 500;
+        if (taxableIncome <= 10000) return taxableIncome * 0.25 - 850;
+        if (taxableIncome <= 14000) return taxableIncome * 0.30 - 1350;
+        return taxableIncome * 0.35 - 2050;
+    }
+
+    // Live calculation preview
+    function calculatePreview() {
+        var basicSalary = parseFloat(document.getElementById('basicSalary').value) || 0;
+        var desertRate = parseFloat(document.getElementById('desertRate').value) || 0;
+        var taxableAll = parseFloat(document.getElementById('taxableAll').value) || 0;
+        var nonTaxable = parseFloat(document.getElementById('nonTaxable').value) || 0;
+        var otherAllowance = parseFloat(document.getElementById('otherAllowance').value) || 0;
+        var isOffice = document.getElementById('isOffice').checked;
+        var isPolice = document.getElementById('isPolice').checked;
+        var isTemporary = document.getElementById('isTemporary').checked;
+        var isVoluntary = document.getElementById('isVoluntary').checked;
+        var isAfarVoluntary = document.getElementById('isAfarVoluntary').checked;
+        var isHivVoluntary = document.getElementById('isHivVoluntary').checked;
+        var isCostsharingVoluntary = document.getElementById('isCostsharingVoluntary').checked;
+        var workingDays = parseInt(document.getElementById('workingDays') ? document.getElementById('workingDays').value : 30) || 0;
+
+        var desertAllowance = (basicSalary * desertRate) + otherAllowance;
+        var grossSalary = basicSalary + desertAllowance + taxableAll;
+
+        var pension = 0;
+        var pension1 = 0;
+        if (isPolice) {
+            pension = grossSalary * 0.40;
+            pension1 = grossSalary * 0.25;
+        } else if (!isOffice && !isTemporary && workingDays > 0) {
+            pension = grossSalary * 0.18;
+            pension1 = grossSalary * 0.07;
+        }
+
+        var taxableIncome = Math.max(0, grossSalary - nonTaxable);
+        var incomeTax = calculateIncomeTax(taxableIncome);
+
+        var netSalary1 = grossSalary - (incomeTax + pension1);
+
+        var afarDev = isAfarVoluntary ? grossSalary * 0.01 : 0;
+        var hiv = isHivVoluntary ? grossSalary * 0.01 : 0;
+        var costSharing = isCostsharingVoluntary ? grossSalary * 0.10 : 0;
+
+        var prosperityParty = 0;
+        if (isVoluntary) {
+            if (netSalary1 > 10000) prosperityParty = netSalary1 * 0.02;
+            else if (netSalary1 >= 9001) prosperityParty = netSalary1 * 0.018;
+            else if (netSalary1 >= 8001) prosperityParty = netSalary1 * 0.016;
+            else if (netSalary1 >= 7001) prosperityParty = netSalary1 * 0.014;
+            else if (netSalary1 >= 6001) prosperityParty = netSalary1 * 0.012;
+            else if (netSalary1 >= 5001) prosperityParty = netSalary1 * 0.01;
+            else prosperityParty = netSalary1 * 0.008;
+        }
+
+        document.getElementById('afarDevelopmentHidden').value = afarDev.toFixed(2);
+        document.getElementById('hivHidden').value = hiv.toFixed(2);
+        document.getElementById('costSharingHidden').value = costSharing.toFixed(2);
+        document.getElementById('prosperityHidden').value = prosperityParty.toFixed(2);
+
+        var netSalary = grossSalary - incomeTax - pension1 - afarDev - hiv - costSharing - prosperityParty;
+
+        document.getElementById('prevBasic').textContent = basicSalary.toFixed(2) + ' ETB';
+        document.getElementById('prevDesert').textContent = desertAllowance.toFixed(2) + ' ETB';
+        document.getElementById('prevGross').textContent = grossSalary.toFixed(2) + ' ETB';
+        document.getElementById('prevTax').textContent = incomeTax.toFixed(2) + ' ETB';
+        document.getElementById('prevPension').textContent = pension1.toFixed(2) + ' ETB (Total: ' + pension.toFixed(2) + ')';
+        document.getElementById('prevNet1').textContent = netSalary1.toFixed(2) + ' ETB';
+        document.getElementById('prevAfar').textContent = afarDev.toFixed(2) + ' ETB' + (isAfarVoluntary ? ' (Voluntary)' : '');
+        document.getElementById('prevHiv').textContent = hiv.toFixed(2) + ' ETB' + (isHivVoluntary ? ' (Voluntary)' : '');
+        document.getElementById('prevCostsharing').textContent = costSharing.toFixed(2) + ' ETB' + (isCostsharingVoluntary ? ' (Voluntary)' : '');
+        document.getElementById('prevProsperity').textContent = prosperityParty.toFixed(2) + ' ETB' + (isVoluntary ? ' (Voluntary)' : '');
+        document.getElementById('prevNet').textContent = netSalary.toFixed(2) + ' ETB';
+    }
+
+    // Modal functions
+    function openAddModal() {
+        document.getElementById('addEmployeeModal').classList.add('active');
+        generateEmployeeId();
+        calculatePreview();
+    }
+    function closeAddModal() {
+        document.getElementById('addEmployeeModal').classList.remove('active');
+        document.getElementById('addEmployeeForm').reset();
+        generateEmployeeId();
+    }
+    function openEditModal(empId) {
+        var data = employeesData[empId];
+        if (!data) return;
+
+        document.getElementById('editEmployeeForm').action = '/employee/edit/' + empId;
+        document.getElementById('editEmpId').value = data.emp_id;
+        document.getElementById('editNameA').value = data.employee_name_a;
+        document.getElementById('editNameAm').value = data.employee_name_am;
+        document.getElementById('editPosition').value = data.position;
+        document.getElementById('editGrade').value = data.grade;
+        document.getElementById('editEmpType').value = data.employment_type;
+        document.getElementById('editIsOffice').checked = data.is_office;
+        document.getElementById('editIsPolice').checked = data.is_police;
+        document.getElementById('editIsTemporary').checked = data.is_temporary;
+        document.getElementById('editIsVoluntary').checked = data.is_voluntary;
+        document.getElementById('editIsAfarVoluntary').checked = data.is_afar_voluntary;
+        document.getElementById('editIsHivVoluntary').checked = data.is_hiv_voluntary;
+        document.getElementById('editIsCostsharingVoluntary').checked = data.is_costsharing_voluntary;
+        document.getElementById('editAccount').value = data.account_number;
+        document.getElementById('editWorkingDays').value = data.working_days;
+        document.getElementById('editBasicSalary').value = data.basic_salary;
+        document.getElementById('editDesertRate').value = data.desert_all_rate;
+        document.getElementById('editTaxableAll').value = data.taxable_all;
+        document.getElementById('editNonTaxable').value = data.non_taxable;
+        document.getElementById('editOtherAllowance').value = data.other_allowance;
+        document.getElementById('editAbay').value = data.abay;
+        document.getElementById('editLoan').value = data.loan;
+        document.getElementById('editSocial').value = data.social;
+        document.getElementById('editFines').value = data.fines;
+        document.getElementById('editOthersDeduct').value = data.others_deductible;
+
+        // Set kebele and community
+        if (data.kebele_id) {
+            document.getElementById('editKebeleSelect').value = data.kebele_id;
+            filterCommunities('edit');
+            if (data.community_id) {
+                document.getElementById('editCommunitySelect').value = data.community_id;
+            }
+        }
+
+        document.getElementById('editEmployeeModal').classList.add('active');
+    }
+    function closeEditModal() {
+        document.getElementById('editEmployeeModal').classList.remove('active');
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(e) {
+        if (e.target.classList.contains('modal-overlay')) {
+            e.target.classList.remove('active');
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,502 @@
+{% extends "base.html" %}
+
+{% block title %}Office Payslip - Payroll System{% endblock %}
+{% block page_title %}Office Payslip - {{ payroll.office.name }}{% endblock %}
+
+{% block content %}
+<style>
+    /* ========== PRINT STYLES ========== */
+    @media print {
+        .sidebar, .top-bar, .no-print, .flash-messages {
+            display: none !important;
+        }
+        .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+            background: white !important;
+        }
+        .payslip-page {
+            box-shadow: none !important;
+            border: none !important;
+            margin: 0 !important;
+            padding: 8mm !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        body {
+            background: white !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+
+    @page {
+        size: A4 landscape;
+        margin: 8mm;
+    }
+
+    /* ========== MAIN CONTAINER ========== */
+    .payslip-page {
+        background: white;
+        border: 2px solid #000;
+        padding: 15px;
+        width: 100%;
+        max-width: 1200px;
+        margin: 0 auto 20px auto;
+        box-sizing: border-box;
+        font-family: 'Times New Roman', serif;
+    }
+
+    /* ========== TOP HEADER SECTION ========== */
+    .top-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 10px;
+        border-bottom: 2px solid #000;
+        padding-bottom: 10px;
+    }
+
+    .header-left {
+        width: 30%;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .header-left .row {
+        display: flex;
+        align-items: baseline;
+        margin-bottom: 3px;
+    }
+
+    .header-left .label {
+        font-weight: bold;
+        min-width: 100px;
+        font-size: 11px;
+    }
+
+    .header-left .value {
+        border-bottom: 1px solid #000;
+        flex: 1;
+        padding-left: 5px;
+        font-size: 11px;
+    }
+
+    .header-center {
+        width: 35%;
+        text-align: center;
+    }
+
+    .header-center .logo-area {
+        width: 80px;
+        height: 80px;
+        border: 2px solid #000;
+        border-radius: 50%;
+        margin: 0 auto 8px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        color: #666;
+    }
+
+    .header-center h1 {
+        font-size: 16px;
+        font-weight: bold;
+        color: #8B0000;
+        margin: 0 0 5px 0;
+        text-transform: uppercase;
+    }
+
+    .header-center h2 {
+        font-size: 14px;
+        font-weight: bold;
+        color: #8B0000;
+        margin: 0 0 5px 0;
+    }
+
+    .header-center .subtitle {
+        font-size: 12px;
+        color: #8B0000;
+        font-weight: bold;
+        margin: 0;
+    }
+
+    .header-center .period-box {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+        font-size: 12px;
+    }
+
+    .header-center .period-box .box {
+        border: 1px solid #000;
+        padding: 2px 8px;
+        min-width: 40px;
+    }
+
+    .header-right {
+        width: 30%;
+        text-align: right;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .header-right .row {
+        display: flex;
+        justify-content: flex-end;
+        align-items: baseline;
+        margin-bottom: 2px;
+    }
+
+    .header-right .label {
+        font-weight: bold;
+    }
+
+    .header-right .dotted {
+        border-bottom: 1px dotted #000;
+        min-width: 100px;
+        display: inline-block;
+        margin-left: 5px;
+    }
+
+    /* ========== PAYROLL TABLE ========== */
+    .payroll-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9px;
+        margin-top: 10px;
+    }
+
+    .payroll-table thead th {
+        border: 1px solid #000;
+        padding: 4px 2px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 8px;
+        background: #f5f5f5;
+        vertical-align: bottom;
+        line-height: 1.3;
+    }
+
+    .payroll-table thead th.main-header {
+        background: #e0e0e0;
+        font-size: 9px;
+    }
+
+    .payroll-table tbody td {
+        border: 1px solid #000;
+        padding: 3px 2px;
+        text-align: center;
+        font-size: 9px;
+        vertical-align: middle;
+    }
+
+    .payroll-table tbody td.text-left {
+        text-align: left;
+        padding-left: 4px;
+    }
+
+    .payroll-table tbody tr:nth-child(even) {
+        background: #fafafa;
+    }
+
+    /* ========== TOTAL ROW (Amolladi Sittat) ========== */
+    .total-row {
+        background: #E6F3FF !important;
+        font-weight: bold;
+    }
+
+    .total-row td {
+        border: 2px solid #000 !important;
+        font-size: 10px;
+        padding: 5px 2px;
+    }
+
+    .total-label {
+        text-align: left !important;
+        padding-left: 10px !important;
+        color: #0000FF;
+        font-weight: bold;
+        font-size: 11px;
+    }
+
+    /* ========== BOTTOM SIGNATURES ========== */
+    .bottom-section {
+        margin-top: 15px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+    }
+
+    .signature-block {
+        text-align: center;
+        width: 30%;
+    }
+
+    .signature-block .title {
+        font-weight: bold;
+        margin-bottom: 30px;
+        font-size: 11px;
+    }
+
+    
+
+    /* ========== PRINT BUTTON ========== */
+    .no-print {
+        margin: 20px auto;
+        text-align: center;
+        max-width: 1200px;
+    }
+
+    .btn-print {
+        background: #3498db;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 6px;
+        font-size: 15px;
+        cursor: pointer;
+        margin-right: 10px;
+    }
+
+    .btn-back {
+        background: #95a5a6;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 6px;
+        font-size: 15px;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    /* Column widths */
+    .col-no { width: 2%; }
+    .col-name { width: 10%; }
+    .col-account { width: 8%; }
+    .col-basic { width: 6%; }
+    .col-days { width: 3%; }
+    .col-gross { width: 6%; }
+    .col-psnp { width: 5%; }
+    .col-taxable { width: 5%; }
+    .col-income { width: 5%; }
+    .col-pension { width: 5%; }
+    .col-afdev { width: 4%; }
+    .col-hiv { width: 4%; }
+    .col-cost { width: 4%; }
+    .col-pros { width: 4%; }
+    .col-abay { width: 4%; }
+    .col-qadp { width: 4%; }
+    .col-meklah { width: 4%; }
+    .col-other { width: 4%; }
+    .col-total-ded { width: 5%; }
+    .col-net { width: 6%; }
+    .col-remark { width: 4%; }
+</style>
+
+<!-- Print Buttons -->
+<div class="no-print">
+    <button onclick="window.print()" class="btn-print">🖨️ Print Payslip</button>
+    <a href="{{ url_for('payroll_list') }}" class="btn-back">← Back to List</a>
+</div>
+
+<!-- Payslip Page -->
+<div class="payslip-page">
+
+    <!-- TOP HEADER -->
+    <div class="top-header">
+        <!-- Left: Office Info -->
+        <div class="header-left">
+            <div class="row">
+                <span class="label">Doolat Biirok :-</span>
+                <span class="value">{{ payroll.office.name }}</span>
+            </div>
+            <div class="row">
+                <span class="label">Code</span>
+                <span class="value">{{ payroll.office.code }}</span>
+            </div>
+        </div>
+
+        <!-- Center: Logo & Title -->
+        <div class="header-center">
+            <div class="logo-area">🏛️<br>Logo</div>
+            <h1>Qafar Agattiinoh Rakaakayih Doolatak</h1>
+            <h2>የአፋር ብሔራዊ ክልላዊ መንግስት</h2>
+            <p class="subtitle">Liggida Taamitah Qasbi</p>
+            <p class="subtitle" style="font-size:11px;">የሰራተኞች ደመወዝ</p>
+            <div class="period-box">
+                <span>Ciggilta Kudo</span>
+                <span class="box">{{ payroll.payroll_month }}</span>
+                <span>Alsa</span>
+                <span class="box">{{ payroll.payroll_year }}</span>
+                <span>ወር</span>
+            </div>
+        </div>
+
+        <!-- Right: Date & Approvals -->
+        <div class="header-right">
+            <div class="row">
+                <span class="label">Daqaarak Ma/Qi/Da/ku/buxa</span>
+            </div>
+            <div class="row">
+                <span class="label">ወረዳ ፋይናንስ/ኢኮኖሚ/ቢሮ</span>
+            </div>
+            <div class="row" style="margin-top:15px;">
+                <span>Ixxima</span>
+                <span class="dotted">{{ generated_at|default('2026-07-22') }}</span>
+            </div>
+            <div class="row">
+                <span>ቀን</span>
+            </div>
+            <div class="row" style="margin-top:10px;">
+                <span>Ayro</span>
+                <span class="dotted">_________________</span>
+            </div>
+            <div class="row">
+                <span>ፊርማ</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAYROLL TABLE -->
+    <table class="payroll-table">
+        <thead>
+            <tr>
+                <th class="col-no main-header" rowspan="2">M/<br>Ixxima<br>ማ/ቁ<br>ቁጥር</th>
+                <th class="col-name main-header" rowspan="2">Taamayi Migaqa<br>የሰራተኛ ስም<br>ሙሉ ስም</th>
+                <th class="col-account main-header" rowspan="2">Banki Account<br>ባንክ አካውንት<br>ቁጥር</th>
+                <th class="col-basic main-header" rowspan="2">Ugutma Qasbi<br>የመሰረታዊ<br>ደመወዝ</th>
+                <th class="col-days main-header" rowspan="2">Tamite<br>Ayro<br>ስራቀን<br>ቀን</th>
+                <th class="col-gross main-header" rowspan="2">Mekliima<br>Qasbi<br>ጠቅላላ<br>ደመወዝ</th>
+                <th class="col-taxable main-header" rowspan="2">MeeriElle<br>Meklewan<br>የግብር<br>ታክስ</th>
+                <th class="col-income main-header" rowspan="2">MeeriElle<br>Meklewan<br>(6121)<br>የገቢ ግብር</th>
+                <th class="col-pension main-header" rowspan="2">Inkih Tan<br>Mekla<br>የጡረታ<br>አበል</th>
+                <th class="col-afdev main-header" rowspan="2">Taama<br>Oisok<br>Ta(1101)<br>የአፋር<br>ልማት</th>
+                <th class="col-hiv main-header" rowspan="2">Dadaqsmi<br>(5003)</th>
+                <th class="col-cost main-header" rowspan="2">Siiaada<br>Hlv<br>5028/07</th>
+                <th class="col-pros main-header" rowspan="2">leeda/<br>parti/<br>5028/05<br>ብልፅግና</th>
+                <th class="col-abay main-header" rowspan="2">Meklah<br>Agle 5007<br>5028/08<br>የኮሼሪንግ<br>ክፊየ</th>
+                <th class="col-qadp main-header" rowspan="2">Q.D.E<br>5028/08</th>
+                <th class="col-other main-header" rowspan="2">D/Ankusen<br>1489</th>
+                <th class="col-other main-header" rowspan="2">Abudu<br>4203<br>አቡዱ</th>
+                <th class="col-other main-header" rowspan="2">Kaalah<br>Tan Garuq<br>+<br>ሌሎች ድ.የ.ደ</th>
+                <th class="col-other main-header" rowspan="2">Taggirqem<br>Ittat<br>Totall<br>Dedaction</th>
+                <th class="col-other main-header" rowspan="2">Saffowte<br>Mekla<br>የሶሻል<br>የደ.የ.ደ</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for detail in payroll.details %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td class="text-left">
+                    <strong>{{ detail.employee.employee_name_am }}</strong><br>
+                    <small>{{ detail.employee.employee_name_a }}</small>
+                </td>
+                <td>{{ detail.employee.account_number or '---' }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.employee.basic_salary) }}</td>
+                <td>{{ detail.employee.working_days }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.gross_salary) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.employee.taxable_all) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.income_tax) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.pension1) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.afar_development) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.hiv) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.cost_sharing) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.prosperity_party) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.employee.other_allowance) }}</td>          
+                <td class="text-right">{{ "%.2f"|format(detail.abay) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.loan + detail.others_deductible) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.fines) }}</td>
+                <td class="text-right">{{ "%.2f"|format(detail.social) }}</td>
+                <td class="text-right text-bold">{{ "%.2f"|format(detail.total_deductions) }}</td>
+                <td class="text-right text-bold" style="color:#0000FF;">{{ "%.2f"|format(detail.net_salary) }}</td>
+                <td></td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="24" style="text-align:center; padding:20px;">No employee details found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="total-row">
+                <td colspan="5" class="total-label">
+                    Amolladi Sittat ጠቅላላ ድምር
+                </td>
+                <td class="text-right">{{ "%.2f"|format(payroll.total_gross) }}</td>
+                <td class="text-right">
+                    {% set tax_sum = 0 %}
+                    {% for d in payroll.details %}
+                        {% set tax_sum = tax_sum + d.employee.taxable_all %}
+                    {% endfor %}
+                    {{ "%.2f"|format(tax_sum) }}
+                </td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='income_tax')) }}</td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='pension1')) }}</td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='afar_development')) }}</td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='hiv')) }}</td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='cost_sharing')) }}</td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='prosperity_party')) }}</td>
+                <td class="text-right">
+                    {% set other_allow_sum = 0 %}
+                    {% for d in payroll.details %}
+                        {% set other_allow_sum = other_allow_sum + d.employee.other_allowance %}
+                    {% endfor %}
+                    {{ "%.2f"|format(other_allow_sum) }}
+                </td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='abay')) }}</td>
+                <td class="text-right">
+                    {% set loan_other = 0 %}
+                    {% for d in payroll.details %}
+                        {% set loan_other = loan_other + d.loan + d.others_deductible %}
+                    {% endfor %}
+                    {{ "%.2f"|format(loan_other) }}
+                </td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='fines')) }}</td>
+                <td class="text-right">{{ "%.2f"|format(payroll.details|sum(attribute='social')) }}</td>
+                <td class="text-right">{{ "%.2f"|format(payroll.total_deductions) }}</td>
+                <td class="text-right" style="color:#0000FF; font-size:11px;">{{ "%.2f"|format(payroll.total_net) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- BOTTOM SIGNATURES -->
+    <div class="bottom-section">
+        <div class="signature-block">
+            <div class="line">Name / ስም ___________________</div>
+            <div class="line">Signature / ፊርማ ___________________</div>
+            <div class="line">Date / ቀን ___________________</div>
+			<div class="title">Massoyse Cisab Taamiteena<br>መስካሪው ኃላፊ ሠራተኛ</div>
+        </div>
+        <div class="signature-block">
+            <div class="line">Name / ስም ___________________</div>
+            <div class="line">Signature / ፊርማ ___________________</div>
+            <div class="line">Date / ቀን ___________________</div>
+			<div class="title">Lakqo Yabbixi<br>ገኝዘብ ያዥ</div>
+        </div>
+        <div class="signature-block">
+            <div class="line">Name / ስም ___________________</div>
+            <div class="line">Signature / ፊርማ ___________________</div>
+            <div class="line">Date / ቀን ___________________</div>
+			<div class="title">Biiro Saqala<br>የመስሪያ ቤቱ ባለስልጣን</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var style = document.createElement('style');
+        style.innerHTML = `
+            @page {
+                size: A4 landscape;
+                margin: 8mm;
+            }
+        `;
+        document.head.appendChild(style);
+    });
+</script>
+{% endblock %}

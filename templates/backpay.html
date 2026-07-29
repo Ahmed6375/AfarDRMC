@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Backpay - Payroll System{% endblock %}
+{% block page_title %}Backpay Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-calculator me-2"></i>Calculate Backpay</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Employee</label>
+                        <select class="form-select" name="employee_id" required>
+                            <option value="">Select Employee</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Salary Difference</label>
+                        <select class="form-select" name="difference_id" required>
+                            <option value="">Select Difference</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Number of Months</label>
+                        <input type="number" class="form-control" name="months" min="1" required>
+                    </div>
+                    <div class="alert alert-info">
+                        <small>Formula: Difference × Months = Total Backpay</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Calculate</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Backpay Records</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Months</th>
+                            <th>Total Backpay</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bp in backpays %}
+                        <tr>
+                            <td>{{ bp.employee.employee_name_a }}</td>
+                            <td>{{ bp.months_count }}</td>
+                            <td class="fw-bold">{{ "%.2f"|format(bp.total_backpay) }} ETB</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if bp.status == 'paid' else 'warning' }}">
+                                    {{ bp.status.title() }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">No records found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}Departments - Payroll System{% endblock %}
+{% block page_title %}Department Management{% endblock %}
+
+{% block content %}
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', 'Roboto', 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    
+    .container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+    
+    .header h2 {
+        color: #2c3e50;
+        font-size: 22px;
+        font-weight: 600;
+    }
+    
+    .form-section {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 25px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .form-section h3 {
+        color: #2c3e50;
+        margin-bottom: 15px;
+        font-size: 18px;
+    }
+    
+    .form-row {
+        display: flex;
+        gap: 15px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+    }
+    
+    .form-group {
+        flex: 1;
+        min-width: 200px;
+        margin-bottom: 0;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 6px;
+        color: #555;
+        font-weight: 500;
+        font-size: 14px;
+    }
+    
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus {
+        outline: none;
+        border-color: #3498db;
+    }
+    
+    .submit-btn {
+        background: #3498db;
+        color: white;
+        padding: 10px 25px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        height: 40px;
+    }
+    
+    .submit-btn:hover {
+        background: #2980b9;
+    }
+    
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+    
+    .table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 15px;
+        text-align: left;
+        font-weight: 600;
+    }
+    
+    .table td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    
+    .table tr:hover {
+        background: #f8f9fa;
+    }
+    
+    .code-badge {
+        background: #9b59b6;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    
+    .action-btn {
+        padding: 5px 12px;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 12px;
+        margin-right: 5px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-delete {
+        background: #e74c3c;
+        color: white;
+    }
+</style>
+
+<div class="container">
+    <div class="header">
+        <h2>📁 Department Management</h2>
+    </div>
+    
+    <!-- Add Department Form -->
+    <div class="form-section">
+        <h3>➕ Add New Department</h3>
+        <form action="{{ url_for('add_department') }}" method="POST">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Select Office:</label>
+                    <select name="office_id" required>
+                        <option value="">-- Choose Office --</option>
+                        {% for office in offices %}
+                        <option value="{{ office.id }}">
+                            {{ office.name }} ({{ office.code }})
+                            {% if office.woreda %} - {{ office.woreda.name }}{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Department Name:</label>
+                    <input type="text" name="name" placeholder="Enter department name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Department Code (Auto or Manual):</label>
+                    <input type="text" name="code" placeholder="e.g., W01-O01-D01">
+                </div>
+                
+                <button type="submit" class="submit-btn">✅ Add Department</button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Departments List -->
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Code</th>
+                <th>Department Name</th>
+                <th>Parent Office</th>
+                <th>Woreda</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for dept in departments %}
+            <tr>
+                <td>{{ dept.id }}</td>
+                <td><span class="code-badge">{{ dept.code }}</span></td>
+                <td><strong>{{ dept.name }}</strong></td>
+                <td>{{ dept.office.name }}</td>
+                <td>
+                    {% if dept.office.woreda %}
+                        {{ dept.office.woreda.name }}
+                    {% else %}
+                        <span style="color: #95a5a6;">Regional</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('delete_department', dept_id=dept.id) }}" class="action-btn btn-delete" onclick="return confirm('Are you sure?')">🗑️ Delete</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align:center; padding:30px; color:#7f8c8d;">
+                    No departments registered yet. Add your first department above.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

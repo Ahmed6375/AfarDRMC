@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Beneficiary Reports - Payroll System{% endblock %}
+{% block page_title %}Beneficiary Reports{% endblock %}
+
+{% block content %}
+<style>
+    .report-list-container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+    .filter-bar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    .filter-bar select, .filter-bar button {
+        padding: 10px 14px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        min-width: 180px;
+    }
+    .filter-bar button {
+        background: #3498db;
+        color: white;
+        border: none;
+        cursor: pointer;
+        min-width: auto;
+    }
+    .filter-bar a {
+        background: #95a5a6;
+        color: white;
+        padding: 10px 18px;
+        border-radius: 5px;
+        text-decoration: none;
+        font-size: 14px;
+    }
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        margin-top: 20px;
+    }
+    .report-table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 10px;
+        text-align: left;
+        font-weight: 600;
+    }
+    .report-table td {
+        padding: 10px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    .report-table tr:hover {
+        background: #f8f9fa;
+    }
+    .id-badge {
+        background: #3498db;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .project-idp { background: #e74c3c; color: white; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .project-relief { background: #27ae60; color: white; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .family-count {
+        background: #e3f2fd;
+        color: #1565c0;
+        padding: 3px 8px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .print-btn {
+        background: #3498db;
+        color: white;
+        padding: 10px 25px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+    }
+    /* Expandable family row */
+    .family-row {
+        display: none;
+        background: #f8f9fa;
+    }
+    .family-row.active {
+        display: table-row;
+    }
+    .family-subtable {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        margin: 10px 0;
+    }
+    .family-subtable th {
+        background: #34495e;
+        color: white;
+        padding: 8px 10px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 12px;
+    }
+    .family-subtable td {
+        padding: 8px 10px;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .family-subtable tr:nth-child(even) {
+        background: #e9ecef;
+    }
+    .relation-head {
+        background: #d4edda;
+        color: #155724;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .relation-family {
+        background: #d1ecf1;
+        color: #0c5460;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .btn-expand {
+        background: #17a2b8;
+        color: white;
+        border: none;
+        padding: 4px 10px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    .btn-expand:hover {
+        background: #138496;
+    }
+    @media print {
+        .sidebar, .top-bar, .no-print, .flash-messages {
+            display: none !important;
+        }
+        .main-content {
+            margin-left: 0 !important;
+            padding: 10px !important;
+        }
+        .report-list-container {
+            box-shadow: none !important;
+        }
+        .family-row {
+            display: table-row !important;
+        }
+        .btn-expand {
+            display: none !important;
+        }
+    }
+</style>
+
+<div class="report-list-container">
+    <div class="report-header no-print">
+        <h3>📋 Beneficiary Reports</h3>
+        <div style="display:flex; gap:10px;">
+            <a href="{{ url_for('export_beneficiary_excel', kebele_id=request.args.get('kebele_id',''), project_type=request.args.get('project_type','')) }}" 
+               class="print-btn" style="background:#27ae60; text-decoration:none; display:inline-block;">
+                📥 Export Excel
+            </a>
+            <button onclick="window.print()" class="print-btn">🖨️ Print</button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar no-print">
+        <form method="GET" action="{{ url_for('beneficiary_reports_list') }}" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+            <div>
+                <label style="display:block; margin-bottom:5px; font-size:13px; color:#555; font-weight:500;">ቀበሌ / Kebele</label>
+                <select name="kebele_id">
+                    <option value="">ሁሉም ቀበሌዎች / All Kebeles</option>
+                    {% for k in all_kebeles %}
+                    <option value="{{ k.id }}" {% if filter_kebele_id == k.id %}selected{% endif %}>
+                        {{ k.name }} ({{ k.code }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:5px; font-size:13px; color:#555; font-weight:500;">Program Component</label>
+                <select name="project_type">
+                    <option value="">ሁሉም / All Programs</option>
+                    <option value="IDP" {% if filter_project_type == 'IDP' %}selected{% endif %}>🔴 IDP</option>
+                    <option value="Relief" {% if filter_project_type == 'Relief' %}selected{% endif %}>🟢 Relief</option>
+                </select>
+            </div>
+            <button type="submit">🔍 Filter</button>
+            <a href="{{ url_for('beneficiary_reports_list') }}">Clear</a>
+        </form>
+    </div>
+
+    <div style="overflow-x:auto;">
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width:40px;"></th>
+                    <th>Employee ID</th>
+                    <th>Project Type</th>
+                    <th>Full Name</th>
+                    <th>National ID (FUN)</th>
+                    <th>Sex</th>
+                    <th>Age</th>
+                    <th>Family Members</th>
+                    <th>ቀበሌ</th>
+                    <th>ጎጥ</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <!-- Main Employee Row -->
+                <tr>
+                    <td>
+                        <button class="btn-expand no-print" onclick="toggleFamily({{ emp.id }})" id="btn-{{ emp.id }}">+</button>
+                    </td>
+                    <td><span class="id-badge">{{ emp.employee_id }}</span></td>
+                    <td>
+                        {% if emp.project_type == 'IDP' %}
+                            <span class="project-idp">IDP</span>
+                        {% else %}
+                            <span class="project-relief">Relief</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ emp.full_name }}</strong></td>
+                    <td>{{ emp.national_id or '-' }}</td>
+                    <td>{{ '👨' if emp.sex == 'Male' else '👩' }} {{ emp.sex }}</td>
+                    <td>{{ emp.age }}</td>
+                    <td>
+                        {% if emp.family_members|length > 0 %}
+                            <span class="family-count">{{ emp.family_members|length }} members</span>
+                        {% else %}
+                            <span style="color:#95a5a6; font-size:12px;">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ emp.kebele.name if emp.kebele else '-' }}</td>
+                    <td>{{ emp.community.name if emp.community else '-' }}</td>
+                </tr>
+                <!-- Family Members Sub-Row -->
+                <tr class="family-row" id="family-row-{{ emp.id }}">
+                    <td colspan="10" style="padding:0; border-bottom:2px solid #2c3e50;">
+                        <div style="padding:15px 20px;">
+                            <h4 style="margin:0 0 10px 0; color:#2c3e50; font-size:14px;">
+                                👨‍👩‍👧 Family Members of {{ emp.full_name }} ({{ emp.employee_id }})
+                            </h4>
+                            <table class="family-subtable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Family ID</th>
+                                        <th>Full Name</th>
+                                        <th>Sex</th>
+                                        <th>National ID (FUN)</th>
+                                        <th>Age</th>
+                                        <th>Relationship</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- HH Head (Employee) first -->
+                                    <tr>
+                                        <td>1</td>
+                                        <td><span class="id-badge">{{ emp.employee_id }}-1</span></td>
+                                        <td><strong>{{ emp.full_name }}</strong></td>
+                                        <td>{{ emp.sex }}</td>
+                                        <td>{{ emp.national_id or '-' }}</td>
+                                        <td>{{ emp.age }}</td>
+                                        <td><span class="relation-head">HEAD</span></td>
+                                    </tr>
+                                    {% for fm in emp.family_members %}
+                                    <tr>
+                                        <td>{{ loop.index + 1 }}</td>
+                                        <td><span class="id-badge">{{ fm.family_id }}</span></td>
+                                        <td>{{ fm.full_name }}</td>
+                                        <td>{{ fm.sex }}</td>
+                                        <td>{{ fm.national_id or '-' }}</td>
+                                        <td>{{ fm.age }}</td>
+                                        <td><span class="relation-family">{{ fm.relationship.upper() }}</span></td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="7" style="text-align:center; color:#7f8c8d; padding:15px;">
+                                            No additional family members registered.
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" style="text-align:center; padding:40px; color:#7f8c8d;">
+                        <div style="font-size:48px; margin-bottom:10px;">📭</div>
+                        <p>No project employees found for the selected filters.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function toggleFamily(empId) {
+        var row = document.getElementById('family-row-' + empId);
+        var btn = document.getElementById('btn-' + empId);
+        if (row.classList.contains('active')) {
+            row.classList.remove('active');
+            btn.textContent = '+';
+        } else {
+            row.classList.add('active');
+            btn.textContent = '−';
+        }
+    }
+    // Auto-expand all for print
+    window.addEventListener('beforeprint', function() {
+        document.querySelectorAll('.family-row').forEach(function(r) {
+            r.classList.add('active');
+        });
+    });
+</script>
+{% endblock %}

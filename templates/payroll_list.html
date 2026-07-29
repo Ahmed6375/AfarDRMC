@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Payrolls - Payroll System{% endblock %}
+{% block page_title %}Payroll Management{% endblock %}
+
+{% block content %}
+<style>
+    .payroll-container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .payroll-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+    .payroll-table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 15px;
+        text-align: left;
+        font-weight: 600;
+    }
+    .payroll-table td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    .payroll-table tr:hover {
+        background: #f8f9fa;
+    }
+    .status-badge {
+        padding: 5px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .status-draft {
+        background: #fff3cd;
+        color: #856404;
+    }
+    .status-final {
+        background: #d4edda;
+        color: #155724;
+    }
+    .btn-action {
+        padding: 5px 12px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        margin-right: 3px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    .btn-view { background: #3498db; color: white; }
+    .btn-finalize { background: #27ae60; color: white; }
+    .btn-revert { background: #f39c12; color: white; }
+    .btn-export { background: #9b59b6; color: white; }
+    .btn-delete { background: #e74c3c; color: white; }
+    .filter-btn {
+        padding: 8px 16px;
+        border: 1px solid #ddd;
+        background: white;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    .filter-btn.active {
+        background: #3498db;
+        color: white;
+        border-color: #3498db;
+    }
+</style>
+
+<div class="payroll-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h3>💰 Payroll Management</h3>
+        <div>
+            <a href="{{ url_for('create_payroll') }}" class="btn btn-primary" style="padding:10px 20px; text-decoration:none;">
+                ➕ Create Payroll
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Buttons -->
+    <div style="margin-bottom:20px;">
+        <button class="filter-btn active" onclick="filterStatus('all')">All</button>
+        <button class="filter-btn" onclick="filterStatus('draft')">📝 Draft</button>
+        <button class="filter-btn" onclick="filterStatus('final')">✅ Final</button>
+    </div>
+
+    <!-- Payroll Table -->
+    <div style="overflow-x:auto;">
+        <table class="payroll-table" id="payrollTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Office (ፅህፈት ቤት)</th>
+                    <th>Month/Year</th>
+                    <th>Employees</th>
+                    <th>Total Gross</th>
+                    <th>Total Deductions</th>
+                    <th>Total Net</th>
+                    <th>Status</th>
+                    <th>Created By</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payroll in payrolls %}
+                <tr data-status="{{ payroll.status }}">
+                    <td><strong>#{{ payroll.id }}</strong></td>
+                    <td>
+                        <strong>{{ payroll.office.name }}</strong><br>
+                        <small style="color:#7f8c8d;">{{ payroll.office.code }}</small>
+                        {% if payroll.office.woreda %}
+                        <br><small style="color:#3498db;">📍 {{ payroll.office.woreda.name }}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ payroll.payroll_month }}/{{ payroll.payroll_year }}</td>
+                    <td style="text-align:center;">
+                        <span style="font-size:18px; font-weight:700; color:#3498db;">{{ payroll.total_employees }}</span>
+                    </td>
+                    <td style="color:#27ae60; font-weight:600;">{{ "%.0f"|format(payroll.total_gross) }} ETB</td>
+                    <td style="color:#e74c3c; font-weight:600;">{{ "%.0f"|format(payroll.total_deductions) }} ETB</td>
+                    <td style="color:#9b59b6; font-weight:700;">{{ "%.0f"|format(payroll.total_net) }} ETB</td>
+                    <td>
+                        <span class="status-badge status-{{ payroll.status }}">
+                            {{ payroll.status.upper() }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if payroll.creator %}
+                            {{ payroll.creator.full_name }}
+                        {% else %}
+                            <span style="color:#95a5a6;">System</span>
+                        {% endif %}
+                        <br>
+                        <small style="color:#7f8c8d;">{{ payroll.created_at.strftime('%Y-%m-%d') if payroll.created_at else '' }}</small>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('view_payroll', payroll_id=payroll.id) }}" class="btn-action btn-view">👁️ View</a>
+
+                        {% if user.role == 'super_admin' and payroll.status == 'draft' %}
+                        <form method="POST" action="{{ url_for('finalize_payroll', payroll_id=payroll.id) }}" style="display:inline;">
+                            <button type="submit" class="btn-action btn-finalize" onclick="return confirm('Finalize this payroll?')">✅ Finalize</button>
+                        </form>
+                        {% endif %}
+
+                        {% if user.role == 'super_admin' and payroll.status == 'final' %}
+                        <form method="POST" action="{{ url_for('revert_payroll', payroll_id=payroll.id) }}" style="display:inline;">
+                            <button type="submit" class="btn-action btn-revert" onclick="return confirm('Revert to draft?')">↩️ Revert</button>
+                        </form>
+                        <a href="{{ url_for('export_bank', payroll_id=payroll.id) }}" class="btn-action btn-export">🏦 Export</a>
+                        {% endif %}
+
+                        {% if payroll.status == 'draft' %}
+                        <form method="POST" action="{{ url_for('delete_payroll', payroll_id=payroll.id) }}" style="display:inline;">
+                            <button type="submit" class="btn-action btn-delete" onclick="return confirm('Delete this draft payroll? This cannot be undone.')">🗑️ Delete</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" style="text-align:center; padding:40px; color:#7f8c8d;">
+                        <div style="font-size:48px; margin-bottom:10px;">📭</div>
+                        <p>No payrolls found. Create your first payroll.</p>
+                        <a href="{{ url_for('create_payroll') }}" class="btn btn-primary" style="margin-top:10px;">Create Payroll</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function filterStatus(status) {
+    var rows = document.querySelectorAll('#payrollTable tbody tr');
+    var buttons = document.querySelectorAll('.filter-btn');
+
+    buttons.forEach(function(btn) {
+        btn.classList.remove('active');
+        if (btn.textContent.toLowerCase().includes(status) || (status === 'all' && btn.textContent === 'All')) {
+            btn.classList.add('active');
+        }
+    });
+
+    rows.forEach(function(row) {
+        if (status === 'all' || row.getAttribute('data-status') === status) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Beneficiary Report - {{ employee.full_name }}{% endblock %}
+{% block page_title %}Beneficiary Report{% endblock %}
+
+{% block content %}
+<style>
+    @media print {
+        .sidebar, .top-bar, .no-print, .flash-messages {
+            display: none !important;
+        }
+        .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+            background: white !important;
+        }
+        .report-page {
+            box-shadow: none !important;
+            border: none !important;
+            margin: 0 !important;
+            padding: 15mm !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        body {
+            background: white !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+    @page {
+        size: A4 portrait;
+        margin: 15mm;
+    }
+    .report-page {
+        background: white;
+        border: 1px solid #ddd;
+        padding: 30px;
+        max-width: 900px;
+        margin: 0 auto 20px auto;
+        box-sizing: border-box;
+    }
+    .report-header {
+        text-align: center;
+        border-bottom: 2px solid #2c3e50;
+        padding-bottom: 20px;
+        margin-bottom: 25px;
+    }
+    .report-header h1 {
+        font-size: 20px;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+    .report-header h2 {
+        font-size: 16px;
+        color: #8B0000;
+        margin-bottom: 5px;
+    }
+    .report-header .subtitle {
+        font-size: 14px;
+        color: #555;
+    }
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+    .info-box {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+    }
+    .info-box h4 {
+        font-size: 13px;
+        color: #7f8c8d;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+    }
+    .info-box p {
+        font-size: 15px;
+        color: #2c3e50;
+        font-weight: 600;
+        margin: 0;
+    }
+    .beneficiary-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        margin-top: 15px;
+    }
+    .beneficiary-table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+    }
+    .beneficiary-table td {
+        padding: 12px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    .beneficiary-table tr:nth-child(even) {
+        background: #f8f9fa;
+    }
+    .relation-head {
+        background: #d4edda;
+        color: #155724;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .relation-family {
+        background: #d1ecf1;
+        color: #0c5460;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .signature-section {
+        margin-top: 40px;
+        display: flex;
+        justify-content: space-between;
+    }
+    .signature-box {
+        width: 30%;
+        text-align: center;
+    }
+    .signature-box .line {
+        border-top: 1px solid #000;
+        margin-top: 40px;
+        padding-top: 5px;
+        font-size: 13px;
+    }
+    .no-print {
+        margin: 20px auto;
+        text-align: center;
+        max-width: 900px;
+    }
+    .btn-print {
+        background: #3498db;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 6px;
+        font-size: 15px;
+        cursor: pointer;
+        margin-right: 10px;
+    }
+    .btn-back {
+        background: #95a5a6;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 6px;
+        font-size: 15px;
+        text-decoration: none;
+        display: inline-block;
+    }
+</style>
+
+<div class="no-print">
+    <button onclick="window.print()" class="btn-print">🖨️ Print Report</button>
+    <a href="{{ url_for('beneficiary_reports_list') }}" class="btn-back">← Back to List</a>
+</div>
+
+<div class="report-page">
+    <div class="report-header">
+        <h1>Qafar Agattiinoh Rakaakayih Doolatak</h1>
+        <h2>የአፋር ብሔራዊ ክልላዊ መንግስት</h2>
+        <p class="subtitle">Beneficiary Registration Report / የተጠቃሚ ሪፖርት</p>
+        <p class="subtitle" style="margin-top:10px; font-size:13px;">Program: <strong>{{ program_name }}</strong> | Generated: {{ generated_at }}</p>
+    </div>
+
+    <div class="info-grid">
+        <div class="info-box">
+            <h4>Household Head / የቤት አለቃ</h4>
+            <p>{{ employee.full_name }}</p>
+        </div>
+        <div class="info-box">
+            <h4>Employee ID / መ.ቁ</h4>
+            <p>{{ employee.employee_id }}</p>
+        </div>
+        <div class="info-box">
+            <h4>National ID (FUN) / የብሔራዊ መ.ቁ</h4>
+            <p>{{ employee.national_id or '-' }}</p>
+        </div>
+        <div class="info-box">
+            <h4>Sex / ጾታ</h4>
+            <p>{{ employee.sex }} | Age: {{ employee.age }}</p>
+        </div>
+        <div class="info-box">
+            <h4>Kebele / ቀበሌ</h4>
+            <p>{{ employee.kebele.name if employee.kebele else '-' }}</p>
+        </div>
+        <div class="info-box">
+            <h4>Community / ጎጥ</h4>
+            <p>{{ employee.community.name if employee.community else '-' }}</p>
+        </div>
+        <div class="info-box">
+            <h4>Total Male / ወንድ</h4>
+            <p>{{ employee.total_male }}</p>
+        </div>
+        <div class="info-box">
+            <h4>Total Female / ሴት</h4>
+            <p>{{ employee.total_female }}</p>
+        </div>
+    </div>
+
+    <h3 style="color:#2c3e50; margin-bottom:15px; font-size:16px;">👨‍👩‍👧 Household Members / የቤተሰብ አባላት</h3>
+    <table class="beneficiary-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>ID</th>
+                <th>Full Name</th>
+                <th>National ID</th>
+                <th>Sex</th>
+                <th>Age</th>
+                <th>Relationship</th>
+                <th>Reg. Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in beneficiaries %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td><strong>{{ b.id }}</strong></td>
+                <td>{{ b.full_name }}</td>
+                <td>{{ b.national_id }}</td>
+                <td>{{ b.sex }}</td>
+                <td>{{ b.age }}</td>
+                <td>
+                    {% if b.relation == 'HEAD' %}
+                        <span class="relation-head">{{ b.relation }}</span>
+                    {% else %}
+                        <span class="relation-family">{{ b.relation }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ b.reg_date }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align:center; padding:20px; color:#7f8c8d;">No members registered.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="signature-section">
+        <div class="signature-box">
+            <div class="line">Prepared By / አዘጋጅ</div>
+        </div>
+        <div class="signature-box">
+            <div class="line">Verified By / አረጋጅ</div>
+        </div>
+        <div class="signature-box">
+            <div class="line">Approved By / ያፀደቀ</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

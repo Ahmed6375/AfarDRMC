@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}ቀበሌዎች - Payroll System{% endblock %}
+{% block page_title %}ቀበሌ ማስተዳደሪያ{% endblock %}
+
+{% block content %}
+<style>
+    .container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+    .header h2 {
+        color: #2c3e50;
+        font-size: 22px;
+        font-weight: 600;
+    }
+    .form-section {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 25px;
+        border: 1px solid #e9ecef;
+    }
+    .form-row {
+        display: flex;
+        gap: 15px;
+        align-items: flex-end;
+    }
+    .form-group {
+        flex: 1;
+        margin-bottom: 0;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 6px;
+        color: #555;
+        font-weight: 500;
+        font-size: 14px;
+    }
+    .form-group input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+    .submit-btn {
+        background: #3498db;
+        color: white;
+        padding: 10px 25px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        height: 40px;
+    }
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+    .table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 15px;
+        text-align: left;
+        font-weight: 600;
+    }
+    .table td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    .code-badge {
+        background: #e74c3c;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .comm-count {
+        background: #27ae60;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .action-btn {
+        padding: 5px 12px;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 12px;
+        margin-right: 5px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    .btn-view { background: #3498db; color: white; }
+    .btn-delete { background: #e74c3c; color: white; }
+</style>
+
+<div class="container">
+    <div class="header">
+        <h2>📍 ቀበሌ ማስተዳደሪያ</h2>
+    </div>
+
+    <!-- Add Kebele Form -->
+    <div class="form-section">
+        <h3 style="color:#2c3e50; margin-bottom:15px; font-size:18px;">➕ አዲስ ቀበሌ መዝግብ</h3>
+        <form action="{{ url_for('add_kebele') }}" method="POST">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>የቀበሌ ስም:</label>
+                    <input type="text" name="name" placeholder="ምሳሌ፦ ቀበሌ 01" required>
+                </div>
+                <div class="form-group">
+                    <label>የቀበሌ ኮድ (Auto or Manual):</label>
+                    <input type="text" name="code" placeholder="ምሳሌ፦ K01">
+                </div>
+<div class="form-group">
+                <label>ወረዳ ይምረጡ:</label>
+                <select name="woreda_id" required>
+                    <option value="">-- ወረዳ ይምረጡ --</option>
+                    {% for w in woredas %}
+                    <option value="{{ w.id }}">{{ w.name }} ({{ w.code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+                <button type="submit" class="submit-btn">✅ ቀበሌ መዝግብ</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Kebeles List -->
+    <table class="table">
+        <thead>
+            <tr>
+                 <th>መ.ቁ</th>
+                 <th>ኮድ</th>
+                 <th>የቀበሌ ስም</th>
+                 <th>የተገናኘበት ወረዳ</th>  <!-- አዲስ -->
+                 <th>የጎጥ ብዛት</th>
+                 <th>የተፈጠረበት ቀን</th>
+                <th>ድርጊቶች</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for kebele in kebeles %}
+            <tr>
+                <td>{{ kebele.id }}</td>
+                <td><span class="code-badge">{{ kebele.code }}</span></td>
+                <td><strong>{{ kebele.name }}</strong></td>
+ <td>  <!-- አዲስ -->
+                {% if kebele.woreda %}
+                    <span style="color:#3498db; font-weight:600;">{{ kebele.woreda.name }}</span>
+                {% else %}
+                    <span style="color:#95a5a6;">-</span>
+                {% endif %}
+            </td>
+                <td><span class="comm-count">{{ kebele.communities|length }} ጎጥ</span></td>
+                <td>{{ kebele.created_at.strftime('%Y-%m-%d') if kebele.created_at else 'N/A' }}</td>
+                <td>
+                    <a href="{{ url_for('communities') }}?kebele_id={{ kebele.id }}" class="action-btn btn-view">👁️ ጎጥ ይመልከቱ</a>
+                    <a href="{{ url_for('delete_kebele', kebele_id=kebele.id) }}" class="action-btn btn-delete" onclick="return confirm('ይህን ቀበሌ ለመሰረዝ እርግጠኛ ነዎት?')">🗑️ ሰርዝ</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align:center; padding:30px; color:#7f8c8d;">
+                    ምንም ቀበሌ አልተመዘገበም። ላይ ያለውን ቅጽ ይጠቀሙ።
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

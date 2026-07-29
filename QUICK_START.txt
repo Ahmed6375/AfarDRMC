@@ -1,0 +1,27 @@
+# Payroll System - Quick Start Guide
+
+## Method 1: Using Batch File (Easiest)
+1. Extract `payroll_system.zip` to `C:\`
+2. Double-click `setup.bat`
+3. Wait for installation
+4. Open browser: http://localhost:5000
+
+## Method 2: Manual Setup
+1. Extract ZIP file to `C:\payroll_system\`
+2. Open Command Prompt
+3. Type: `cd C:\payroll_system`
+4. Type: `pip install Flask Flask-SQLAlchemy Werkzeug`
+5. Type: `python app.py`
+6. Open browser: http://localhost:5000
+
+## Default Login
+- Username: admin
+- Password: admin123
+
+## Initialize Database
+Visit: http://localhost:5000/init-db
+
+## Troubleshooting
+If "python" command not found, try:
+- `py app.py` instead of `python app.py`
+- Or use full path: `C:\Users\Ahmed\AppData\Local\Programs\Python\Python314\python.exe app.py`

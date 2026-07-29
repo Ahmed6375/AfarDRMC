@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Woredas - Payroll System{% endblock %}
+{% block page_title %}Woreda Management{% endblock %}
+
+{% block content %}
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', 'Roboto', 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    
+    .container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+    
+    .header h2 {
+        color: #2c3e50;
+        font-size: 22px;
+        font-weight: 600;
+    }
+    
+    .form-section {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 25px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .form-section h3 {
+        color: #2c3e50;
+        margin-bottom: 15px;
+        font-size: 18px;
+    }
+    
+    .form-row {
+        display: flex;
+        gap: 15px;
+        align-items: flex-end;
+    }
+    
+    .form-group {
+        flex: 1;
+        margin-bottom: 0;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 6px;
+        color: #555;
+        font-weight: 500;
+        font-size: 14px;
+    }
+    
+    .form-group input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+    
+    .form-group input:focus {
+        outline: none;
+        border-color: #3498db;
+    }
+    
+    .submit-btn {
+        background: #3498db;
+        color: white;
+        padding: 10px 25px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        height: 40px;
+    }
+    
+    .submit-btn:hover {
+        background: #2980b9;
+    }
+    
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+    
+    .table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 15px;
+        text-align: left;
+        font-weight: 600;
+    }
+    
+    .table td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    
+    .table tr:hover {
+        background: #f8f9fa;
+    }
+    
+    .code-badge {
+        background: #3498db;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    
+    .offices-count {
+        background: #27ae60;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    
+    .action-btn {
+        padding: 5px 12px;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 12px;
+        margin-right: 5px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-view {
+        background: #3498db;
+        color: white;
+    }
+    
+    .btn-delete {
+        background: #e74c3c;
+        color: white;
+    }
+</style>
+
+<div class="container">
+    <div class="header">
+        <h2>📍 Woreda Management</h2>
+    </div>
+    
+    <!-- Add Woreda Form -->
+    <div class="form-section">
+        <h3>➕ Add New Woreda</h3>
+        <form action="{{ url_for('add_woreda') }}" method="POST">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Woreda Name:</label>
+                    <input type="text" name="name" placeholder="Enter woreda name" required>
+                </div>
+                <div class="form-group">
+                    <label>Woreda Code (Auto or Manual):</label>
+                    <input type="text" name="code" placeholder="e.g., W01 (auto-generated if empty)">
+                </div>
+                <button type="submit" class="submit-btn">✅ Add Woreda</button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Woredas List -->
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Code</th>
+                <th>Woreda Name</th>
+                <th>Offices Count</th>
+                <th>Created Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for woreda in woredas %}
+            <tr>
+                <td>{{ woreda.id }}</td>
+                <td><span class="code-badge">{{ woreda.code }}</span></td>
+                <td><strong>{{ woreda.name }}</strong></td>
+                <td><span class="offices-count">{{ woreda.offices|length }} Offices</span></td>
+                <td>{{ woreda.created_at.strftime('%Y-%m-%d') if woreda.created_at else 'N/A' }}</td>
+                <td>
+                    <a href="{{ url_for('offices') }}?woreda_id={{ woreda.id }}" class="action-btn btn-view">👁️ View Offices</a>
+                    <a href="{{ url_for('delete_woreda', woreda_id=woreda.id) }}" class="action-btn btn-delete" onclick="return confirm('Are you sure?')">🗑️ Delete</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align:center; padding:30px; color:#7f8c8d;">
+                    No woredas registered yet. Add your first woreda above.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}View Payroll - Payroll System{% endblock %}
+{% block page_title %}Payroll Details{% endblock %}
+
+{% block content %}
+<style>
+    .payroll-header {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .payroll-header h3 {
+        margin: 0 0 10px 0;
+        color: #2c3e50;
+    }
+    .payroll-meta {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    .meta-item {
+        background: #f8f9fa;
+        padding: 10px 15px;
+        border-radius: 6px;
+    }
+    .meta-item label {
+        font-size: 11px;
+        color: #7f8c8d;
+        text-transform: uppercase;
+    }
+    .meta-item .value {
+        font-size: 18px;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+    .payroll-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .payroll-table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 10px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 12px;
+    }
+    .payroll-table td {
+        padding: 10px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    .payroll-table tr:hover {
+        background: #f8f9fa;
+    }
+    .text-right { text-align: right; }
+    .text-success { color: #27ae60; font-weight: 600; }
+    .text-danger { color: #e74c3c; font-weight: 600; }
+    .text-primary { color: #3498db; font-weight: 700; }
+    .status-badge {
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .status-draft { background: #fff3cd; color: #856404; }
+    .status-final { background: #d4edda; color: #155724; }
+    .account-bank { color: #27ae60; font-weight: 600; }
+    .account-cash { color: #e74c3c; font-weight: 600; }
+    .payment-badge {
+        padding: 3px 8px;
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 500;
+    }
+    .payment-bank { background: #d4edda; color: #155724; }
+    .payment-cash { background: #f8d7da; color: #721c24; }
+</style>
+
+<div class="payroll-header">
+    <div style="display:flex; justify-content:space-between; align-items:start;">
+        <div>
+            <h3>🏢 {{ payroll.office.name }}</h3>
+            <p style="color:#7f8c8d; margin:5px 0;">
+                📍 {{ payroll.office.woreda.name if payroll.office.woreda else 'Regional' }} | 
+                Code: {{ payroll.office.code }}
+            </p>
+        </div>
+        <span class="status-badge status-{{ payroll.status }}">
+            {{ payroll.status.upper() }}
+        </span>
+    </div>
+
+    <div class="payroll-meta" style="margin-top:15px;">
+        <div class="meta-item">
+            <label>Pay Period</label>
+            <div class="value">{{ payroll.payroll_month }}/{{ payroll.payroll_year }}</div>
+        </div>
+        <div class="meta-item">
+            <label>Total Employees</label>
+            <div class="value">{{ payroll.total_employees }}</div>
+        </div>
+        <div class="meta-item">
+            <label>Total Gross</label>
+            <div class="value" style="color:#27ae60;">{{ "%.0f"|format(payroll.total_gross) }} ETB</div>
+        </div>
+        <div class="meta-item">
+            <label>Total Deductions</label>
+            <div class="value" style="color:#e74c3c;">{{ "%.0f"|format(payroll.total_deductions) }} ETB</div>
+        </div>
+        <div class="meta-item">
+            <label>Total Net</label>
+            <div class="value" style="color:#9b59b6;">{{ "%.0f"|format(payroll.total_net) }} ETB</div>
+        </div>
+    </div>
+
+    <div style="margin-top:15px;">
+        <a href="{{ url_for('payslip', payroll_id=payroll.id) }}" target="_blank" class="btn btn-info" style="background:#17a2b8; color:white;">🧾 Print Office Payslip</a>
+
+        {% if payroll.status == 'draft' %}
+            {% if user.role == 'super_admin' or (user.role == 'admin' and payroll.office.woreda_id == user.location_id) %}
+            <form method="POST" action="{{ url_for('finalize_payroll', payroll_id=payroll.id) }}" style="display:inline;">
+                <button type="submit" class="btn btn-success" onclick="return confirm('Finalize this payroll?')">✅ Finalize Payroll</button>
+            </form>
+            {% endif %}
+        {% endif %}
+
+        {% if payroll.status == 'final' %}
+            {% if user.role == 'super_admin' %}
+            <form method="POST" action="{{ url_for('revert_payroll', payroll_id=payroll.id) }}" style="display:inline;">
+                <button type="submit" class="btn btn-warning" onclick="return confirm('Revert to draft?')">↩️ Revert to Draft</button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('export_bank', payroll_id=payroll.id) }}" class="btn btn-purple" style="background:#9b59b6; color:white;">🏦 Export Bank CSV</a>
+        {% endif %}
+
+        <a href="{{ url_for('payroll_list') }}" class="btn btn-secondary">← Back to List</a>
+    </div>
+</div>
+
+<!-- Employee Details Table -->
+<div style="overflow-x:auto;">
+    <table class="payroll-table">
+        <thead>
+            <tr>
+                <th>Emp ID</th>
+                <th>Name</th>
+                <th>Position</th>
+                <th>Account #</th>
+                <th>Payment</th>
+                <th class="text-right">Gross</th>
+                <th class="text-right">Income Tax</th>
+                <th class="text-right">Pension</th>
+                <th class="text-right">Afar</th>
+                <th class="text-right">HIV</th>
+                <th class="text-right">Cost Share</th>
+                <th class="text-right">Prosperity</th>
+                <th class="text-right">Other Ded.</th>
+                <th class="text-right">Total Ded.</th>
+                <th class="text-right">Net Salary</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for detail in payroll.details %}
+            <tr>
+                <td><strong>{{ detail.employee.emp_id }}</strong></td>
+                <td>{{ detail.employee.employee_name_a }}</td>
+                <td>{{ detail.employee.position }}</td>
+                <td>
+                    {% if detail.employee.account_number %}
+                        <span class="account-bank">🏦 {{ detail.employee.account_number }}</span>
+                    {% else %}
+                        <span class="account-cash">💵 N/A</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if detail.employee.account_number %}
+                        <span class="payment-badge payment-bank">Bank</span>
+                    {% else %}
+                        <span class="payment-badge payment-cash">Cash</span>
+                    {% endif %}
+                </td>
+                <td class="text-right">{{ "%.0f"|format(detail.gross_salary) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(detail.income_tax) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(detail.pension1) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(detail.afar_development) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(detail.hiv) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(detail.cost_sharing) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(detail.prosperity_party) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(detail.abay + detail.loan + detail.social + detail.fines + detail.others_deductible) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(detail.total_deductions) }}</td>
+                <td class="text-right text-primary">{{ "%.0f"|format(detail.net_salary) }}</td>
+                <td>
+                    <a href="{{ url_for('payslip', payroll_id=payroll.id, detail_id=detail.id) }}" class="btn btn-sm btn-info">🧾 Payslip</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="16" style="text-align:center; padding:40px; color:#7f8c8d;">
+                    No employee details found.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot style="background:#f8f9fa; font-weight:700;">
+            <tr>
+                <td colspan="5">TOTALS ({{ payroll.total_employees }} Employees)</td>
+                <td class="text-right">{{ "%.0f"|format(payroll.total_gross) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(payroll.details|sum(attribute='income_tax')) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(payroll.details|sum(attribute='pension1')) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(payroll.details|sum(attribute='afar_development')) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(payroll.details|sum(attribute='hiv')) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(payroll.details|sum(attribute='cost_sharing')) }}</td>
+                <td class="text-right text-danger">{{ "%.0f"|format(payroll.details|sum(attribute='prosperity_party')) }}</td>
+                <td class="text-right text-danger">
+                    {% set other_total = 0 %}
+                    {% for d in payroll.details %}
+                        {% set other_total = other_total + d.abay + d.loan + d.social + d.fines + d.others_deductible %}
+                    {% endfor %}
+                    {{ "%.0f"|format(other_total) }}
+                </td>
+                <td class="text-right text-danger">{{ "%.0f"|format(payroll.total_deductions) }}</td>
+                <td class="text-right text-primary">{{ "%.0f"|format(payroll.total_net) }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+{% endblock %}

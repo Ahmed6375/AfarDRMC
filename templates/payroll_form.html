@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Create Payroll - Payroll System{% endblock %}
+{% block page_title %}Create New Payroll{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-calculator me-2"></i>Payroll Details</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('create_payroll') }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Office (ፅህፈት ቤት) *</label>
+                            <select class="form-select" name="office_id" required>
+                                <option value="">Select Office</option>
+                                {% for office in offices %}
+                                <option value="{{ office.id }}">
+                                    {{ office.name }} ({{ office.code }})
+                                    {% if office.woreda %} - {{ office.woreda.name }}{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">All active employees in this office will be included</small>
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Month *</label>
+                            <select class="form-select" name="month" required>
+                                {% for m in range(1, 13) %}
+                                <option value="{{ m }}" {{ 'selected' if m == 7 else '' }}>{{ m }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Year *</label>
+                            <input type="number" class="form-control" name="year" value="2026" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" name="payment_method">
+                                <option value="mixed">Mixed (Bank + Cash)</option>
+                                <option value="bank">Bank Transfer Only</option>
+                                <option value="cash">Cash Only</option>
+                            </select>
+                            <small class="text-muted">
+                                <strong>Mixed:</strong> Bank for employees with accounts, Cash for others<br>
+                                <strong>Bank:</strong> Only employees with bank accounts<br>
+                                <strong>Cash:</strong> All employees paid in cash
+                            </small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status">
+                                <option value="draft">Draft</option>
+                                {% if user_role == 'super_admin' %}
+                                <option value="final">Final</option>
+                                {% endif %}
+                            </select>
+                            {% if user_role == 'admin' %}
+                            <small class="text-muted">Woreda Admin can only create Draft. Super Admin will review and finalize.</small>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Duplicate Prevention:</strong> A payroll for the same office, month, and year cannot be created twice. If one exists, you must view or revert it first.
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Payment Method Note:</strong> 
+                        Employees with bank account numbers will be marked as "Bank" payment. 
+                        Employees without account numbers will be marked as "Cash" payment.
+                    </div>
+
+                    <div class="text-end">
+                        <a href="{{ url_for('payroll_list') }}" class="btn btn-secondary me-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Create Payroll
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Auto Calculations</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Desert Allowance</span>
+                        <span class="badge bg-primary">0%, 30%, 40%</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Income Tax</span>
+                        <span class="badge bg-danger">Progressive</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Pension (Employee)</span>
+                        <span class="badge bg-warning">7% / 25%</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Pension (Employer)</span>
+                        <span class="badge bg-warning">11% / 40%</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Afar Development</span>
+                        <span class="badge bg-info">1%</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>HIV</span>
+                        <span class="badge bg-info">1%</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Cost Sharing</span>
+                        <span class="badge bg-info">10%</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Prosperity Party</span>
+                        <span class="badge bg-secondary">Sliding Scale</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

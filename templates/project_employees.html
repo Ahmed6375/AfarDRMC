@@ -1,0 +1,692 @@
+{% extends "base.html" %}
+
+{% block title %}ፕሮጀክት ሰራተኞች - Payroll System{% endblock %}
+{% block page_title %}ፕሮጀክት ሰራተኞች ምዝገባ{% endblock %}
+
+{% block content %}
+<style>
+    .proj-container {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .proj-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .proj-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        margin-top: 20px;
+    }
+    .proj-table th {
+        background: #2c3e50;
+        color: white;
+        padding: 12px 10px;
+        text-align: left;
+        font-weight: 600;
+    }
+    .proj-table td {
+        padding: 10px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+    .proj-table tr:hover { background: #f8f9fa; }
+    .id-badge {
+        background: #3498db;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .project-idp { background: #e74c3c; color: white; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .project-relief { background: #27ae60; color: white; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .sex-male { color: #2980b9; font-weight: 600; }
+    .sex-female { color: #e84393; font-weight: 600; }
+    .form-section {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 25px;
+        border: 1px solid #e9ecef;
+    }
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 15px;
+    }
+    .form-group {
+        margin-bottom: 5px;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 6px;
+        color: #555;
+        font-weight: 500;
+        font-size: 13px;
+    }
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+    .submit-btn {
+        background: #27ae60;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 500;
+        margin-top: 15px;
+    }
+    .submit-btn:hover { background: #219a52; }
+    .add-btn {
+        background: #27ae60;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        margin-bottom: 15px;
+    }
+    .action-btns a, .action-btns button {
+        padding: 4px 10px;
+        border-radius: 3px;
+        font-size: 12px;
+        text-decoration: none;
+        margin-right: 3px;
+        display: inline-block;
+        border: none;
+        cursor: pointer;
+    }
+    .btn-edit { background: #3498db; color: white; }
+    .btn-delete { background: #e74c3c; color: white; }
+    .btn-family { background: #9b59b6; color: white; }
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 95%;
+        max-width: 700px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: #7f8c8d;
+    }
+    .filter-bar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+    .filter-bar select {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        min-width: 180px;
+    }
+    .kebele-tag { color: #e74c3c; font-weight: 600; font-size: 12px; }
+    .community-tag { color: #9b59b6; font-weight: 600; font-size: 12px; }
+    .hh-total {
+        background: #fff3cd;
+        padding: 8px 12px;
+        border-radius: 5px;
+        font-weight: 700;
+        color: #856404;
+        text-align: center;
+    }
+    .family-count {
+        background: #e3f2fd;
+        color: #1565c0;
+        padding: 3px 8px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .relationship-badge {
+        background: #e3f2fd;
+        padding: 3px 8px;
+        border-radius: 5px;
+        font-size: 12px;
+        color: #1565c0;
+        font-weight: 500;
+    }
+</style>
+
+<div class="proj-container">
+    <div class="proj-header">
+        <h3>👷 ፕሮጀክት ሰራተኞች ምዝገባ</h3>
+        <button class="add-btn" onclick="openAddModal()">➕ አዲስ ሰራተኛ መዝግብ</button>
+    </div>
+
+    <!-- Filter -->
+    <div class="filter-bar">
+        <form method="GET" action="{{ url_for('project_employees') }}" style="display:flex; gap:10px; flex-wrap:wrap;">
+            <select name="kebele_id" id="filterKebele" onchange="filterCommunities()">
+                <option value="">ሁሉም ቀበሌዎች</option>
+                {% for k in kebeles %}
+                <option value="{{ k.id }}" {% if filter_kebele_id == k.id %}selected{% endif %}>{{ k.name }} ({{ k.code }})</option>
+                {% endfor %}
+            </select>
+            <select name="community_id" id="filterCommunity">
+                <option value="">ሁሉም ጎጦች</option>
+                {% for c in communities %}
+                <option value="{{ c.id }}" data-kebele="{{ c.kebele_id }}" {% if filter_community_id == c.id %}selected{% endif %}>{{ c.name }} ({{ c.code }})</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary" style="padding:8px 16px;">🔍 ማጣሪያ</button>
+            <a href="{{ url_for('project_employees') }}" class="btn btn-secondary" style="padding:8px 16px; text-decoration:none;">ሁሉንም አሳይ</a>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div style="overflow-x:auto;">
+        <table class="proj-table">
+            <thead>
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Project Type</th>
+                    <th>Full Name</th>
+                    <th>National ID (FUN)</th>
+                    <th>Sex</th>
+                    <th>Age</th>
+                    <th>Total Male</th>
+                    <th>Total Female</th>
+                    <th>H.H TOTAL</th>
+                    <th>Family</th>
+                    <th>ቀበሌ</th>
+                    <th>ጎጥ</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td><span class="id-badge">{{ emp.employee_id }}</span></td>
+                    <td>
+                        {% if emp.project_type == 'IDP' %}
+                            <span class="project-idp">IDP</span>
+                        {% else %}
+                            <span class="project-relief">Relief</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ emp.full_name }}</strong></td>
+                    <td>{{ emp.national_id or '-' }}</td>
+                    <td class="{% if emp.sex == 'Male' %}sex-male{% else %}sex-female{% endif %}">
+                        {{ '👨' if emp.sex == 'Male' else '👩' }} {{ emp.sex }}
+                    </td>
+                    <td>{{ emp.age }}</td>
+                    <td>{{ emp.total_male }}</td>
+                    <td>{{ emp.total_female }}</td>
+                    <td><span class="hh-total">{{ emp.hh_total }}</span></td>
+                    <td>
+                        {% if emp.family_members|length > 0 %}
+                            <span class="family-count">{{ emp.family_members|length }} members</span>
+                        {% else %}
+                            <span style="color:#95a5a6; font-size:12px;">-</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="kebele-tag">{{ emp.kebele.name if emp.kebele else '-' }}</span></td>
+                    <td><span class="community-tag">{{ emp.community.name if emp.community else '-' }}</span></td>
+                    <td class="action-btns">
+                        <button class="btn-family" onclick="openFamilyModal({{ emp.id }})">👨‍👩‍👧 Family</button>
+                        <button class="btn-edit" onclick="openEditModal({{ emp.id }})">✏️ Edit</button>
+                        <a href="{{ url_for('delete_project_employee', employee_id=emp.id) }}" class="btn-delete" onclick="return confirm('ሰርዝ?')">🗑️</a>
+                    </td>
+<td class="action-btns">
+    <a href="{{ url_for('beneficiary_report', employee_id=emp.id) }}" class="btn-edit" style="background:#17a2b8;">📋 Report</a>
+    <button class="btn-family" onclick="openFamilyModal({{ emp.id }})">👨‍👩‍👧 Family</button>
+    <button class="btn-edit" onclick="openEditModal({{ emp.id }})">✏️ Edit</button>
+    <a href="{{ url_for('delete_project_employee', employee_id=emp.id) }}" class="btn-delete" onclick="return confirm('ሰርዝ?')">🗑️</a>
+</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="13" style="text-align:center; padding:40px; color:#7f8c8d;">
+                        <div style="font-size:48px; margin-bottom:10px;">📭</div>
+                        <p>ምንም ሰራተኛ አልተመዘገበም። አዲስ ሰራተኛ ይመዝግቡ።</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>➕ አዲስ ፕሮጀክት ሰራተኛ መዝግብ</h3>
+            <button class="modal-close" onclick="closeAddModal()">&times;</button>
+        </div>
+        <form action="{{ url_for('add_project_employee') }}" method="POST">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Project Type *</label>
+                    <select name="project_type" required>
+                        <option value="IDP">🔴 IDP</option>
+                        <option value="Relief">🟢 Relief</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ቀበሌ ይምረጡ *</label>
+                    <select name="kebele_id" id="addKebele" required onchange="filterAddCommunities()">
+                        <option value="">-- ቀበሌ --</option>
+                        {% for k in kebeles %}
+                        <option value="{{ k.id }}">{{ k.name }} ({{ k.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ጎጥ ይምረጡ *</label>
+                    <select name="community_id" id="addCommunity" required>
+                        <option value="">-- ጎጥ --</option>
+                        {% for c in communities %}
+                        <option value="{{ c.id }}" data-kebele="{{ c.kebele_id }}">{{ c.name }} ({{ c.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" name="full_name" placeholder="ሙሉ ስም" required>
+                </div>
+                <div class="form-group">
+                    <label>National ID (FUN Number)</label>
+                    <input type="text" name="national_id" placeholder="FUN Number">
+                </div>
+                <div class="form-group">
+                    <label>Sex *</label>
+                    <select name="sex" required>
+                        <option value="Male">👨 Male</option>
+                        <option value="Female">👩 Female</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Age *</label>
+                    <input type="number" name="age" min="1" max="120" required>
+                </div>
+                <div class="form-group">
+                    <label>Total Male Number</label>
+                    <input type="number" name="total_male" id="addTotalMale" value="0" min="0" onchange="updateAddHH()">
+                </div>
+                <div class="form-group">
+                    <label>Total Female Number</label>
+                    <input type="number" name="total_female" id="addTotalFemale" value="0" min="0" onchange="updateAddHH()">
+                </div>
+                <div class="form-group">
+                    <label>H.H TOTAL</label>
+                    <div class="hh-total" id="addHHTotal">0</div>
+                    <input type="hidden" name="hh_total" id="addHHTotalInput" value="0">
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="submit" class="submit-btn">✅ መዝግብ</button>
+                <button type="button" class="submit-btn" style="background:#95a5a6;" onclick="closeAddModal()">❌ ተወው</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>✏️ ሰራተኛን አስተካክል</h3>
+            <button class="modal-close" onclick="closeEditModal()">&times;</button>
+        </div>
+        <form action="" method="POST" id="editForm">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Project Type</label>
+                    <select name="project_type" id="editProjectType">
+                        <option value="IDP">🔴 IDP</option>
+                        <option value="Relief">🟢 Relief</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ቀበሌ</label>
+                    <select name="kebele_id" id="editKebele" onchange="filterEditCommunities()">
+                        <option value="">-- ቀበሌ --</option>
+                        {% for k in kebeles %}
+                        <option value="{{ k.id }}">{{ k.name }} ({{ k.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ጎጥ</label>
+                    <select name="community_id" id="editCommunity">
+                        <option value="">-- ጎጥ --</option>
+                        {% for c in communities %}
+                        <option value="{{ c.id }}" data-kebele="{{ c.kebele_id }}">{{ c.name }} ({{ c.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" name="full_name" id="editFullName" required>
+                </div>
+                <div class="form-group">
+                    <label>National ID (FUN Number)</label>
+                    <input type="text" name="national_id" id="editNationalId">
+                </div>
+                <div class="form-group">
+                    <label>Sex *</label>
+                    <select name="sex" id="editSex" required>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Age *</label>
+                    <input type="number" name="age" id="editAge" min="1" max="120" required>
+                </div>
+                <div class="form-group">
+                    <label>Total Male Number</label>
+                    <input type="number" name="total_male" id="editTotalMale" value="0" min="0" onchange="updateEditHH()">
+                </div>
+                <div class="form-group">
+                    <label>Total Female Number</label>
+                    <input type="number" name="total_female" id="editTotalFemale" value="0" min="0" onchange="updateEditHH()">
+                </div>
+                <div class="form-group">
+                    <label>H.H TOTAL</label>
+                    <div class="hh-total" id="editHHTotal">0</div>
+                    <input type="hidden" name="hh_total" id="editHHTotalInput" value="0">
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="submit" class="submit-btn">💾 አስተካክል</button>
+                <button type="button" class="submit-btn" style="background:#95a5a6;" onclick="closeEditModal()">❌ ተወው</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- FAMILY MODAL -->
+<div class="modal-overlay" id="familyModal">
+    <div class="modal" style="max-width: 850px;">
+        <div class="modal-header">
+            <h3>👨‍👩‍👧 Family Members - <span id="familyEmpName"></span></h3>
+            <button class="modal-close" onclick="closeFamilyModal()">&times;</button>
+        </div>
+
+        <!-- Existing Family Members -->
+        <div style="margin-bottom: 25px;">
+            <h4 style="margin-bottom: 12px; color: #2c3e50; font-size: 15px;">Registered Family Members</h4>
+            <div style="overflow-x: auto;">
+                <table class="proj-table" style="font-size: 13px; margin-top: 0;">
+                    <thead>
+                        <tr>
+                            <th>Family ID</th>
+                            <th>Full Name</th>
+                            <th>National ID</th>
+                            <th>Sex</th>
+                            <th>Age</th>
+                            <th>Relationship</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="familyListBody">
+                        <!-- JS populated -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="noFamilyMsg" style="text-align:center; padding:25px; color:#7f8c8d; display:none;">
+                <div style="font-size:32px; margin-bottom:8px;">👨‍👩‍👧</div>
+                <p>No family members registered yet.</p>
+            </div>
+        </div>
+
+        <!-- Add Family Form -->
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #e9ecef;">
+            <h4 style="margin-bottom: 15px; color: #2c3e50; font-size: 15px;">➕ Add New Family Member</h4>
+            <form action="" method="POST" id="familyForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Full Name *</label>
+                        <input type="text" name="full_name" required placeholder="Full name">
+                    </div>
+                    <div class="form-group">
+                        <label>National ID (FUN)</label>
+                        <input type="text" name="national_id" placeholder="FUN Number">
+                    </div>
+                    <div class="form-group">
+                        <label>Sex *</label>
+                        <select name="sex" required>
+                            <option value="Male">👨 Male</option>
+                            <option value="Female">👩 Female</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Age *</label>
+                        <input type="number" name="age" min="1" max="120" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Relationship *</label>
+                        <select name="relationship" required>
+                            <option value="Son">Son</option>
+                            <option value="Daughter">Daughter</option>
+                            <option value="Spouse">Spouse</option>
+                            <option value="Uncle">Uncle</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <button type="submit" class="submit-btn">✅ Register Family Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Store employee data including family members
+    var empData = {};
+    {% for emp in employees %}
+    empData[{{ emp.id }}] = {
+        employee_id: '{{ emp.employee_id }}',
+        full_name: '{{ emp.full_name }}',
+        national_id: '{{ emp.national_id or '' }}',
+        sex: '{{ emp.sex }}',
+        age: {{ emp.age }},
+        total_male: {{ emp.total_male }},
+        total_female: {{ emp.total_female }},
+        hh_total: {{ emp.hh_total }},
+        project_type: '{{ emp.project_type }}',
+        kebele_id: {{ emp.kebele_id or 'null' }},
+        community_id: {{ emp.community_id or 'null' }},
+        family_members: [
+            {% for fm in emp.family_members %}
+            {
+                id: {{ fm.id }},
+                family_id: '{{ fm.family_id }}',
+                full_name: '{{ fm.full_name }}',
+                national_id: '{{ fm.national_id or '' }}',
+                sex: '{{ fm.sex }}',
+                age: {{ fm.age }},
+                relationship: '{{ fm.relationship }}'
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ]
+    };
+    {% endfor %}
+
+    function filterCommunities() {
+        var kebeleId = document.getElementById('filterKebele').value;
+        var commSelect = document.getElementById('filterCommunity');
+        var options = commSelect.querySelectorAll('option');
+        options.forEach(function(opt) {
+            if (opt.value === '') return;
+            var ok = opt.getAttribute('data-kebele');
+            if (kebeleId && ok !== kebeleId) {
+                opt.style.display = 'none';
+            } else {
+                opt.style.display = '';
+            }
+        });
+        if (kebeleId) commSelect.value = '';
+    }
+
+    function filterAddCommunities() {
+        var kebeleId = document.getElementById('addKebele').value;
+        var commSelect = document.getElementById('addCommunity');
+        var options = commSelect.querySelectorAll('option');
+        options.forEach(function(opt) {
+            if (opt.value === '') return;
+            var ok = opt.getAttribute('data-kebele');
+            if (kebeleId && ok !== kebeleId) {
+                opt.style.display = 'none';
+            } else {
+                opt.style.display = '';
+            }
+        });
+        commSelect.value = '';
+    }
+
+    function filterEditCommunities() {
+        var kebeleId = document.getElementById('editKebele').value;
+        var commSelect = document.getElementById('editCommunity');
+        var options = commSelect.querySelectorAll('option');
+        options.forEach(function(opt) {
+            if (opt.value === '') return;
+            var ok = opt.getAttribute('data-kebele');
+            if (kebeleId && ok !== kebeleId) {
+                opt.style.display = 'none';
+            } else {
+                opt.style.display = '';
+            }
+        });
+        commSelect.value = '';
+    }
+
+    function updateAddHH() {
+        var m = parseInt(document.getElementById('addTotalMale').value) || 0;
+        var f = parseInt(document.getElementById('addTotalFemale').value) || 0;
+        var total = m + f;
+        document.getElementById('addHHTotal').textContent = total;
+        document.getElementById('addHHTotalInput').value = total;
+    }
+
+    function updateEditHH() {
+        var m = parseInt(document.getElementById('editTotalMale').value) || 0;
+        var f = parseInt(document.getElementById('editTotalFemale').value) || 0;
+        var total = m + f;
+        document.getElementById('editHHTotal').textContent = total;
+        document.getElementById('editHHTotalInput').value = total;
+    }
+
+    function openAddModal() {
+        document.getElementById('addModal').classList.add('active');
+        updateAddHH();
+    }
+    function closeAddModal() {
+        document.getElementById('addModal').classList.remove('active');
+    }
+    function openEditModal(id) {
+        var d = empData[id];
+        if (!d) return;
+        document.getElementById('editForm').action = '/project-employee/edit/' + id;
+        document.getElementById('editProjectType').value = d.project_type;
+        document.getElementById('editFullName').value = d.full_name;
+        document.getElementById('editNationalId').value = d.national_id;
+        document.getElementById('editSex').value = d.sex;
+        document.getElementById('editAge').value = d.age;
+        document.getElementById('editTotalMale').value = d.total_male;
+        document.getElementById('editTotalFemale').value = d.total_female;
+        var hh = d.hh_total || (d.total_male + d.total_female);
+        document.getElementById('editHHTotal').textContent = hh;
+        document.getElementById('editHHTotalInput').value = hh;
+
+        if (d.kebele_id) {
+            document.getElementById('editKebele').value = d.kebele_id;
+            filterEditCommunities();
+            if (d.community_id) {
+                document.getElementById('editCommunity').value = d.community_id;
+            }
+        }
+
+        document.getElementById('editModal').classList.add('active');
+    }
+    function closeEditModal() {
+        document.getElementById('editModal').classList.remove('active');
+    }
+
+    // Family Modal Functions
+    function openFamilyModal(empId) {
+        var d = empData[empId];
+        if (!d) return;
+
+        document.getElementById('familyEmpName').textContent = d.full_name + ' (' + d.employee_id + ')';
+        document.getElementById('familyForm').action = '/project-employee/' + empId + '/family/add';
+
+        var tbody = document.getElementById('familyListBody');
+        var noMsg = document.getElementById('noFamilyMsg');
+        tbody.innerHTML = '';
+
+        if (d.family_members && d.family_members.length > 0) {
+            noMsg.style.display = 'none';
+            d.family_members.forEach(function(fm) {
+                var row = document.createElement('tr');
+                row.innerHTML = 
+                    '<td><span class="id-badge">' + fm.family_id + '</span></td>' +
+                    '<td><strong>' + fm.full_name + '</strong></td>' +
+                    '<td>' + (fm.national_id || '-') + '</td>' +
+                    '<td>' + (fm.sex === 'Male' ? '👨 ' : '👩 ') + fm.sex + '</td>' +
+                    '<td>' + fm.age + '</td>' +
+                    '<td><span class="relationship-badge">' + fm.relationship + '</span></td>' +
+                    '<td><a href="/family/delete/' + fm.id + '" class="btn-delete" style="padding:4px 10px; font-size:12px; text-decoration:none;" onclick="return confirm(\'Delete this family member?\')">🗑️</a></td>';
+                tbody.appendChild(row);
+            });
+        } else {
+            noMsg.style.display = 'block';
+        }
+
+        document.getElementById('familyModal').classList.add('active');
+    }
+
+    function closeFamilyModal() {
+        document.getElementById('familyModal').classList.remove('active');
+    }
+
+    window.onclick = function(e) {
+        if (e.target.classList.contains('modal-overlay')) {
+            e.target.classList.remove('active');
+        }
+    }
+</script>
+{% endblock %}

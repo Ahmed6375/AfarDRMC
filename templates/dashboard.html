@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Payroll System{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+{% if user.role == 'admin' %}
+    {% if not user.location_id or not user.get_location_name() %}
+    <div class="flash warning">
+        ⚠️ Woreda admin account is not assigned to a woreda. Please contact Super Admin.
+    </div>
+    {% endif %}
+{% endif %}
+
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="info">
+            <h3>{{ stats.total_employees|default(0) }}</h3>
+            <p>Total Employees</p>
+            {% if stats.total_employees|default(0) > 0 %}
+            <small>Active in your woreda</small>
+            {% else %}
+            <small style="color:#f39c12;">No employees yet</small>
+            {% endif %}
+        </div>
+        <div class="icon" style="background:#e3f2fd;">👥</div>
+    </div>
+    <div class="stat-card">
+        <div class="info">
+            <h3>{{ "%.1f"|format(stats.monthly_payroll|default(0)/1000) }}K <span style="font-size:14px; color:#7f8c8d;">ETB</span></h3>
+            <p>Monthly Basic Payroll</p>
+            <small>{{ current_month|default('This Month') }}</small>
+        </div>
+        <div class="icon" style="background:#e8f5e9;">💰</div>
+    </div>
+    <div class="stat-card">
+        <div class="info">
+            <h3>{{ "%.1f"|format(stats.monthly_net|default(0)/1000) }}K <span style="font-size:14px; color:#7f8c8d;">ETB</span></h3>
+            <p>Monthly Net Payroll</p>
+            <small>After all deductions</small>
+        </div>
+        <div class="icon" style="background:#f3e5f5;">💵</div>
+    </div>
+    <div class="stat-card">
+        <div class="info">
+            <h3>{{ stats.pending_backpay|default(0) }}</h3>
+            <p>Pending Backpay</p>
+            {% if stats.pending_backpay|default(0) > 0 %}
+            <small style="color:#f39c12;">Requires approval</small>
+            {% else %}
+            <small>All caught up</small>
+            {% endif %}
+        </div>
+        <div class="icon" style="background:#fff3e0;">⏳</div>
+    </div>
+</div>
+
+<!-- Two Column Layout -->
+<div class="two-col">
+    <!-- Recent Payroll Summary -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📊 Payroll Overview</h3>
+            <a href="{{ url_for('payroll') }}" class="btn btn-sm btn-primary">View All</a>
+        </div>
+        <div class="card-body">
+            <div class="payroll-summary" style="margin-bottom:20px;">
+                <div class="summary-box" style="background:#e8f5e9;">
+                    <h4>Total Basic</h4>
+                    <div class="value" style="color:#27ae60;">{{ "%.0f"|format(stats.monthly_payroll|default(0)) }} <span style="font-size:14px;">ETB</span></div>
+                </div>
+                <div class="summary-box" style="background:#ffebee;">
+                    <h4>Total Deductions</h4>
+                    <div class="value" style="color:#e74c3c;">{{ "%.0f"|format(stats.monthly_payroll|default(0) - stats.monthly_net|default(0)) }} <span style="font-size:14px;">ETB</span></div>
+                </div>
+                <div class="summary-box" style="background:#e3f2fd;">
+                    <h4>Net Pay</h4>
+                    <div class="value" style="color:#3498db;">{{ "%.0f"|format(stats.monthly_net|default(0)) }} <span style="font-size:14px;">ETB</span></div>
+                </div>
+            </div>
+
+            {% if employees %}
+            <table>
+                <thead>
+                    <tr><th>Emp ID</th><th>Name</th><th>Office</th><th>Account</th><th>Basic</th><th>Net</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees[:5] %}
+                    <tr>
+                        <td><strong>{{ emp.emp_id }}</strong></td>
+                        <td>{{ emp.employee_name_a }}</td>
+                        <td>{{ emp.office.name if emp.office else 'N/A' }}</td>
+                        <td>
+                            {% if emp.account_number %}
+                                <span style="color:#27ae60;">🏦 {{ emp.account_number }}</span>
+                            {% else %}
+                                <span style="color:#e74c3c;">💵 Cash</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ "%.0f"|format(emp.basic_salary) }} ETB</td>
+                        <td style="color:#3498db; font-weight:600;">{{ "%.0f"|format(emp.net_salary) }} ETB</td>
+                        <td><span class="badge badge-success">{{ emp.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">📭</div>
+                <p>No employees found in your woreda.</p>
+                <a href="{{ url_for('employees') }}" class="btn btn-success" style="margin-top:10px;">➕ Add Employee</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <!-- Quick Actions -->
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+                <h3>⚡ Quick Actions</h3>
+            </div>
+            <div class="card-body" style="display:flex; flex-direction:column; gap:10px;">
+                <a href="{{ url_for('employees') }}" class="btn btn-success" style="text-align:center;">➕ Add New Employee</a>
+                <a href="{{ url_for('payroll') }}" class="btn btn-primary" style="text-align:center;">💵 Process Monthly Payroll</a>
+                <a href="{{ url_for('backpay') }}" class="btn btn-warning" style="text-align:center;">📋 Review Backpay ({{ stats.pending_backpay|default(0) }})</a>
+                <a href="{{ url_for('reports') }}" class="btn btn-primary" style="text-align:center;">📥 Generate Report</a>
+            </div>
+        </div>
+
+        <!-- Pending Approvals -->
+        <div class="card">
+            <div class="card-header">
+                <h3>🔔 Pending Approvals</h3>
+            </div>
+            <div class="card-body">
+                {% if pending_backpays %}
+                    {% for bp in pending_backpays[:3] %}
+                    <div class="approval-item">
+                        <div class="avatar">{{ bp.employee.employee_name_a[0] }}</div>
+                        <div class="details">
+                            <p><strong>{{ bp.employee.employee_name_a }}</strong></p>
+                            <small>{{ bp.backpay_type }} — {{ bp.period }}</small>
+                        </div>
+                        <span class="amount">{{ "%.0f"|format(bp.amount) }} ETB</span>
+                    </div>
+                    {% endfor %}
+                    {% if pending_backpays|length > 3 %}
+                    <a href="{{ url_for('backpay') }}" class="btn btn-sm btn-warning" style="width:100%;">View All ({{ pending_backpays|length }})</a>
+                    {% endif %}
+                {% else %}
+                    <div class="empty-state">
+                        <div class="icon">✅</div>
+                        <p>No pending approvals.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Offices Section -->
+<div class="card">
+    <div class="card-header">
+        <h3>🏢 Offices / Sectors in Your Woreda</h3>
+        <a href="{{ url_for('offices') }}" class="btn btn-sm btn-primary">Manage Offices</a>
+    </div>
+    <div class="card-body">
+        {% if offices %}
+        <div class="three-col">
+            {% for office in offices %}
+            <div class="office-card">
+                <div class="office-icon">🏢</div>
+                <h4>{{ office.name }}</h4>
+                <p>{{ office.code }}</p>
+                <div class="count">{{ office.employees|length }}</div>
+                <p style="margin-top:5px; font-size:12px; color:#7f8c8d;">employees</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">🏢</div>
+            <p>No offices found in your woreda.</p>
+            <p style="font-size:13px; margin-top:5px;">Contact Super Admin to add offices.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

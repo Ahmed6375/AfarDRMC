@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Payroll System{% endblock %}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Roboto', 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            background: #2c3e50;
+            position: fixed;
+            left: 0;
+            top: 0;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 1px solid #34495e;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header h2 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-header p {
+            font-size: 12px;
+            color: #bdc3c7;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 10px 0;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .nav-menu li {
+            padding: 0;
+        }
+
+        .nav-menu li a {
+            display: block;
+            padding: 12px 25px;
+            color: #ecf0f1;
+            text-decoration: none;
+            transition: all 0.3s;
+            font-size: 15px;
+        }
+
+        .nav-menu li a:hover {
+            background: #34495e;
+            padding-left: 30px;
+        }
+
+        .nav-menu li.active a {
+            background: #3498db;
+        }
+
+        .sidebar-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #34495e;
+            flex-shrink: 0;
+        }
+
+        .auth-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            border-radius: 5px;
+            text-decoration: none;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+        }
+
+        .login-btn {
+            background: #27ae60;
+            color: white;
+        }
+
+        .login-btn:hover {
+            background: #219a52;
+        }
+
+        .logout-btn {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .top-bar {
+            background: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-info span {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .flash-messages {
+            margin-bottom: 20px;
+        }
+
+        .flash {
+            padding: 12px 20px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .flash.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .flash.danger {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .flash.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-card .icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .stat-card .info h3 {
+            font-size: 28px;
+            color: #2c3e50;
+            margin-bottom: 4px;
+        }
+
+        .stat-card .info p {
+            color: #7f8c8d;
+            font-size: 13px;
+        }
+
+        .stat-card .info small {
+            color: #27ae60;
+            font-size: 12px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #ecf0f1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-header h3 {
+            font-size: 16px;
+            color: #2c3e50;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e67e22;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #ecf0f1;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .tab.active {
+            border-bottom-color: #3498db;
+            color: #3498db;
+            font-weight: 600;
+        }
+
+        .tab:hover {
+            color: #3498db;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .three-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+
+        .approval-item {
+            display: flex;
+            align-items: start;
+            gap: 12px;
+            padding: 12px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .approval-item .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #f59e0b;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .approval-item .details {
+            flex: 1;
+        }
+
+        .approval-item .details p {
+            font-size: 14px;
+            color: #2c3e50;
+            margin-bottom: 2px;
+        }
+
+        .approval-item .details small {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+
+        .approval-item .amount {
+            color: #d97706;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .payroll-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .summary-box {
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .summary-box h4 {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .summary-box .value {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 10px;
+            width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #ecf0f1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 18px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #ecf0f1;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-bar select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            min-width: 150px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar .fill {
+            height: 100%;
+            background: #27ae60;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        .office-card {
+            padding: 15px;
+            border: 1px solid #ecf0f1;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .office-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .office-card .office-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .office-card h4 {
+            font-size: 15px;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .office-card p {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+
+        .office-card .count {
+            font-size: 24px;
+            font-weight: 700;
+            color: #3498db;
+            margin-top: 8px;
+        }
+
+        .salary-slip {
+            background: white;
+            border: 2px solid #2c3e50;
+            padding: 30px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .salary-slip-header {
+            text-align: center;
+            border-bottom: 2px solid #2c3e50;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .salary-slip-header h2 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .salary-slip-header p {
+            font-size: 13px;
+            color: #7f8c8d;
+        }
+
+        .slip-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed #ddd;
+            font-size: 14px;
+        }
+
+        .slip-row.total {
+            border-top: 2px solid #2c3e50;
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 16px;
+            margin-top: 10px;
+            padding-top: 10px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .pagination-info {
+            color: #7f8c8d;
+            font-size: 13px;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .nav-badge {
+            float: right;
+            background: #3498db;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+        }
+
+        .nav-badge-warning {
+            background: #f39c12;
+        }
+
+        .nav-badge-gray {
+            background: #7f8c8d;
+        }
+
+        .woreda-badge {
+            margin-top: 8px;
+            color: #f39c12;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .woreda-location {
+            color: #95a5a6;
+            font-size: 10px;
+        }
+
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .two-col, .three-col { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 200px; }
+            .main-content { margin-left: 200px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .form-row, .form-row-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>🏢 Payroll System</h2>
+            <p>Regional Government</p>
+
+            {% if user.is_authenticated %}
+                {% if user.role == 'super_admin' %}
+                <p class="woreda-badge" style="color:#e74c3c;">👤 Super Admin</p>
+                {% elif user.role == 'admin' %}
+                <p class="woreda-badge">👤 Woreda Admin</p>
+                <p class="woreda-location">
+                    {% if user.get_location_name() %}{{ user.get_location_name() }}{% else %}Your{% endif %} Woreda
+                </p>
+                {% elif user.role == 'user' %}
+                <p class="woreda-badge" style="color:#27ae60;">👤 Standard User</p>
+                {% else %}
+                <p class="woreda-badge" style="color:#bdc3c7;">👤 Role: {{ user.role }}</p>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        {% if user.is_authenticated %}
+            <!-- ========== SUPER ADMIN MENU ========== -->
+            {% if user.role == 'super_admin' %}
+            <ul class="nav-menu">
+                <li class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+                </li>
+                <li class="{% if request.endpoint == 'employees' %}active{% endif %}">
+                    <a href="{{ url_for('employees') }}">👥 Employees</a>
+                </li>
+                <li class="{% if request.endpoint == 'payroll_list' or request.endpoint == 'payroll' %}active{% endif %}">
+                    <a href="{{ url_for('payroll_list') }}">💰 Payroll</a>
+                </li>
+                <li class="{% if request.endpoint == 'backpay' %}active{% endif %}">
+                    <a href="{{ url_for('backpay') }}">↩️ Backpay</a>
+                </li>
+                <li class="{% if request.endpoint == 'salary_diff' %}active{% endif %}">
+                    <a href="{{ url_for('salary_diff') }}">📈 Salary Diff</a>
+                </li>
+                <li class="{% if request.endpoint == 'kebeles' %}active{% endif %}">
+                    <a href="{{ url_for('kebeles') }}">📍 ቀበሌዎች</a>
+                </li>
+                <li class="{% if request.endpoint == 'communities' %}active{% endif %}">
+                    <a href="{{ url_for('communities') }}">🏘️ ጎጦች</a>
+                </li>
+                <li class="{% if request.endpoint == 'woredas' %}active{% endif %}">
+                    <a href="{{ url_for('woredas') }}">📍 Woredas</a>
+                </li>
+                <li class="{% if request.endpoint == 'offices' %}active{% endif %}">
+                    <a href="{{ url_for('offices') }}">🏢 Offices</a>
+                </li>
+                <li class="{% if request.endpoint == 'departments' %}active{% endif %}">
+                    <a href="{{ url_for('departments') }}">📁 Departments</a>
+                </li>
+                <li class="{% if request.endpoint == 'users' %}active{% endif %}">
+                    <a href="{{ url_for('users') }}">👤 Users</a>
+                </li>
+<li class="{% if request.endpoint == 'project_report' %}active{% endif %}">
+    <a href="{{ url_for('project_report') }}">📊 Number Report</a>
+</li>
+<li class="{% if request.endpoint == 'beneficiary_reports_list' %}active{% endif %}">
+    <a href="{{ url_for('beneficiary_reports_list') }}">📋 Beneficiary Report</a>
+</li>
+<li class="{% if request.endpoint == 'project_employees' %}active{% endif %}">
+    <a href="{{ url_for('project_employees') }}">👷 ፕሮጀክት ሰራተኞች</a>
+</li>
+
+            </ul>
+
+            <!-- ========== WOREDA ADMIN MENU ========== -->
+            {% elif user.role == 'admin' %}
+            <ul class="nav-menu">
+                <li class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+                </li>
+                <li class="{% if request.endpoint == 'employees' %}active{% endif %}">
+                    <a href="{{ url_for('employees') }}">
+                        👥 Employees
+                        <span class="nav-badge">{{ total_employees|default(0) }}</span>
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'payroll_list' or request.endpoint == 'payroll' %}active{% endif %}">
+                    <a href="{{ url_for('payroll_list') }}">💰 Payroll</a>
+                </li>
+                <li class="{% if request.endpoint == 'backpay' %}active{% endif %}">
+                    <a href="{{ url_for('backpay') }}">
+                        ↩️ Backpay
+                        <span class="nav-badge nav-badge-warning">{{ pending_backpay|default(0) }}</span>
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'salary_diff' %}active{% endif %}">
+                    <a href="{{ url_for('salary_diff') }}">📈 Salary Diff</a>
+                </li>
+                <li class="{% if request.endpoint == 'kebeles' %}active{% endif %}">
+                    <a href="{{ url_for('kebeles') }}">📍 ቀበሌዎች</a>
+                </li>
+                <li class="{% if request.endpoint == 'communities' %}active{% endif %}">
+                    <a href="{{ url_for('communities') }}">🏘️ ጎጦች</a>
+                </li>
+                <li class="{% if request.endpoint == 'offices' %}active{% endif %}">
+                    <a href="{{ url_for('offices') }}">
+                        🏢 Offices
+                        <span class="nav-badge nav-badge-gray">{{ total_offices|default(0) }}</span>
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'reports' %}active{% endif %}">
+                    <a href="{{ url_for('reports') }}">📋 Reports</a>
+                </li>
+<li class="{% if request.endpoint == 'project_report' %}active{% endif %}">
+    <a href="{{ url_for('project_report') }}">📊 Number Report</a>
+</li>
+<li class="{% if request.endpoint == 'beneficiary_reports_list' %}active{% endif %}">
+    <a href="{{ url_for('beneficiary_reports_list') }}">📋 Beneficiary Report</a>
+</li>
+<li class="{% if request.endpoint == 'project_employees' %}active{% endif %}">
+    <a href="{{ url_for('project_employees') }}">👷 ፕሮጀክት ሰራተኞች</a>
+</li>
+            </ul>
+
+            <!-- ========== STANDARD USER MENU ========== -->
+            {% elif user.role == 'user' %}
+            <ul class="nav-menu">
+                <li class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+                </li>
+                <li class="{% if request.endpoint == 'employees' %}active{% endif %}">
+                    <a href="{{ url_for('employees') }}">👥 My Employees</a>
+                </li>
+                <li class="{% if request.endpoint == 'payroll_list' or request.endpoint == 'payroll' %}active{% endif %}">
+                    <a href="{{ url_for('payroll_list') }}">💰 Payroll</a>
+                </li>
+            </ul>
+
+            <!-- ========== UNKNOWN ROLE - FALLBACK ========== -->
+            {% else %}
+            <ul class="nav-menu">
+                <li style="padding: 15px 25px; color: #e74c3c; font-size: 13px;">
+                    ⚠️ Unknown role: "{{ user.role }}"
+                </li>
+                <li class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+                </li>
+                <li class="{% if request.endpoint == 'employees' %}active{% endif %}">
+                    <a href="{{ url_for('employees') }}">👥 Employees</a>
+                </li>
+                <li class="{% if request.endpoint == 'payroll_list' or request.endpoint == 'payroll' %}active{% endif %}">
+                    <a href="{{ url_for('payroll_list') }}">💰 Payroll</a>
+                </li>
+            </ul>
+            {% endif %}
+
+            <!-- LOGGED IN: Show Logout at bottom -->
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="auth-btn logout-btn">🚪 Logout</a>
+            </div>
+
+        {% else %}
+            <!-- NOT LOGGED IN -->
+            <ul class="nav-menu">
+                <li style="text-align: center; padding: 20px; color: #bdc3c7;">
+                    Please login to access the system.
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('login') }}" class="auth-btn login-btn">🔐 Login</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar">
+            <h3>{% block page_title %}Dashboard{% endblock %}</h3>
+            <div class="user-info">
+                {% if user.is_authenticated %}
+                    <span>👤 {{ user.full_name }} ({{ user.role }})</span>
+                    {% if user.role == 'admin' %}
+                    <span style="color:#f39c12;">
+                        📍 {% if user.get_location_name() %}{{ user.get_location_name() }}{% else %}Your Woreda{% endif %}
+                    </span>
+                    {% endif %}
+                {% else %}
+                    <span>👤 Guest</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
